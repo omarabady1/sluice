@@ -4,7 +4,7 @@
 ; Rune desktop UI.
 
 #ifndef AppVersion
-  #define AppVersion "0.2.0"
+  #define AppVersion "0.3.0"
 #endif
 
 #define AppName "Sluice"
@@ -75,11 +75,16 @@ var
   ResultCode: Integer;
 begin
   Result := '';
-  // Stop any running UI or previous Sluice service (including dev installs)
-  // so binaries and WinDivert64.sys can be replaced cleanly without a reboot.
+  // Stop any running UI or previous Sluice / legacy NetMonitor service
+  // (including dev installs) so binaries and WinDivert64.sys can be replaced
+  // cleanly without a reboot.
   Exec('taskkill.exe', '/F /IM sluice.exe', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+  Exec('taskkill.exe', '/F /IM netmonitor.exe', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
   Exec('sc.exe', 'stop Sluice', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+  Exec('sc.exe', 'stop NetMonitor', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
   Sleep(500);
   Exec('sc.exe', 'delete Sluice', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+  Exec('sc.exe', 'delete NetMonitor', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+  RegDeleteValue(HKEY_CURRENT_USER, 'Software\Microsoft\Windows\CurrentVersion\Run', 'NetMonitor');
   Sleep(300);
 end;

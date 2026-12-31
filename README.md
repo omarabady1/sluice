@@ -11,7 +11,7 @@ Real-time per-application network traffic monitor, bandwidth shaper, and blocker
 - **RustyFiles dock support:** When the [RustyFiles](https://github.com/gelenmedya/rustyfiles) dock replaces the taskbar, the speed meter moves to a matching pill beside the dock's tray and clock, hides with the dock, and returns to the taskbar when the dock is off. (Bottom dock on the primary monitor.)
 - **Historical usage analytics:** Batched SQLite persistence (WAL mode) with real-time per-minute, per-hour, and per-day rollups, interactive stacked bar charts (`1 Hour`, `24 Hours`, `7 Days`, `30 Days`), top-consumer breakdown, click-to-filter per app, and configurable retention (default: 7 days minute, 90 days hourly, daily kept forever).
 - **Usage alerts & native notifications:** Configure Daily, Weekly (Mon–Sun UTC), or Monthly byte thresholds globally or per app. Alerts are evaluated by the background service, deduplicated once per period, and delivered as native Windows 10/11 toast notifications.
-- **System tray, autostart & CLI:** Native GPU-rendered Rune desktop UI with Dark/Light/System theme, Bytes/s or Bits/s display, minimize-to-tray, single-instance focus, `--minimized` sign-in autostart, and a non-admin `sluicectl` CLI.
+- **System tray, autostart, updates & CLI:** Native GPU-rendered Rune desktop UI with Dark/Light/System theme, Bytes/s or Bits/s display, minimize-to-tray, single-instance focus, `--minimized` sign-in autostart, automatic & manual GitHub Releases update checking with SHA-256 verification, and a non-admin `sluicectl` CLI.
 
 ## Architecture
 
@@ -37,9 +37,9 @@ Sluice splits privileged packet capture from the desktop UI:
 
 ### Windows Installer (Recommended)
 
-Run `Sluice-Setup-0.2.0-x64.exe` from the release artifacts (built into `dist/`):
+Run `Sluice-Setup-0.3.0-x64.exe` from the release artifacts (built into `dist/`):
 
-1. Installs `sluice.exe`, `sluice-service.exe`, `sluicectl.exe`, and unmodified WinDivert 2.2.2-A binaries to `C:\Program Files\Sluice`.
+1. Stops and removes any legacy `NetMonitor` service/autostart entry and installs `sluice.exe`, `sluice-service.exe`, `sluicectl.exe`, and unmodified WinDivert 2.2.2-A binaries to `C:\Program Files\Sluice`.
 2. Installs and starts the `Sluice` Windows Service (`LocalSystem`, auto-start on boot).
 3. Creates Start Menu shortcuts (and optional Desktop shortcut / Windows sign-in autostart).
 4. Uninstalling cleanly stops the UI, stops and removes the `Sluice` service (releasing `WinDivert64.sys`), and removes the installed files.
@@ -104,8 +104,8 @@ cargo build --workspace
 ```
 
 Outputs into `dist/`:
-- `Sluice-Setup-0.2.0-x64.exe` — Windows x64 installer
-- `Sluice-0.2.0-x64-portable.zip` — portable archive with all binaries and licenses
+- `Sluice-Setup-0.3.0-x64.exe` — Windows x64 installer
+- `Sluice-0.3.0-x64-portable.zip` — portable archive with all binaries and licenses
 
 ## Known Limitations
 

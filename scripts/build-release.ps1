@@ -4,7 +4,7 @@ Builds Sluice release binaries, a portable x64 zip archive, and the
 Windows Inno Setup installer into dist/.
 #>
 param(
-    [string]$Version = "0.2.0",
+    [string]$Version = "0.3.0",
     [switch]$SkipInstaller
 )
 

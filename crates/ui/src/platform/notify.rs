@@ -17,7 +17,7 @@ const REG_SUBKEY: &str = r"Software\Classes\AppUserModelId\Sluice.App";
 static REGISTER_AUMID: Once = Once::new();
 
 /// Displays a native Windows toast notification asynchronously on a worker
-/// thread so the Slint UI event loop is never blocked.
+/// thread so the UI event loop is never blocked.
 pub fn show_toast(title: String, body: String) {
     let _ = std::thread::Builder::new()
         .name("sluice-toast".to_string())

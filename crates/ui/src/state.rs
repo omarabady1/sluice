@@ -14,7 +14,6 @@ use protocol::{
 use rune::{AppHandle, ColorScheme, LiveShape, TextEdit, Tx};
 
 use crate::charts::{RateSample, UsageBucket, build_live_speed_shape};
-use crate::theme::NetTheme;
 use crate::format::{
     MS_PER_DAY, MS_PER_HOUR, display_name_from_key, floor_utc_day_ms,
     floor_utc_hour_ms, format_alert_period, format_bytes, format_day_full,
@@ -29,6 +28,7 @@ use crate::platform::taskbar_widget::{
 };
 use crate::platform::tray::{TrayCommand, TrayHandle};
 use crate::platform::{autostart, notify, single_instance};
+use crate::theme::NetTheme;
 
 const HISTORY_CAPACITY: usize = 300;
 const MAX_RECENT_ALERTS: usize = 25;
@@ -1013,8 +1013,7 @@ impl AppState {
         if let Some(sel_key) = self.selected_app_key.as_deref()
             && let Some(hist) = self.app_history.get(sel_key)
         {
-            let (insp_ceil, insp_shape) =
-                build_live_speed_shape(hist, unit, t);
+            let (insp_ceil, insp_shape) = build_live_speed_shape(hist, unit, t);
             self.inspector_chart_ceil.set(insp_ceil);
             self.inspector_chart_shape.set(insp_shape);
         }
@@ -1402,8 +1401,7 @@ impl AppState {
             } else {
                 "Active"
             };
-            let tip =
-                format!("Sluice ({status})\n↓ {down_str}  ↑ {up_str}");
+            let tip = format!("Sluice ({status})\n↓ {down_str}  ↑ {up_str}");
             tray.update_state(tip, self.paused, self.connected);
         }
         if let Some(tb) = &self.taskbar {

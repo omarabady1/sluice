@@ -4,7 +4,9 @@
 use std::collections::VecDeque;
 
 use protocol::SpeedUnit;
-use rune::{El, LineCap, LiveShape, Shape, canvas, canvas_live, col, el, row, text};
+use rune::{
+    El, LineCap, LiveShape, Shape, canvas, canvas_live, col, el, row, text,
+};
 
 use crate::format::{
     format_bytes, format_bytes_tick, format_speed_tick, nice_ceil_bps,

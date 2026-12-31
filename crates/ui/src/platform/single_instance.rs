@@ -11,7 +11,7 @@ use windows::core::PCWSTR;
 
 use super::tray::{TRAY_WINDOW_CLASS, WM_APP_SHOW_WINDOW};
 
-const MUTEX_NAME: &str = r"Local\Sluice.Rune.SingleInstance";
+const MUTEX_NAME: &str = r"Local\Sluice.UI.SingleInstance";
 
 /// RAII handle holding the single-instance mutex for the process lifetime.
 pub struct SingleInstanceGuard {

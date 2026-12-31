@@ -11,14 +11,14 @@ Real-time per-application network traffic monitor, bandwidth shaper, and blocker
 - **RustyFiles dock support:** When the [RustyFiles](https://github.com/gelenmedya/rustyfiles) dock replaces the taskbar, the speed meter moves to a matching pill beside the dock's tray and clock, hides with the dock, and returns to the taskbar when the dock is off. (Bottom dock on the primary monitor.)
 - **Historical usage analytics:** Batched SQLite persistence (WAL mode) with real-time per-minute, per-hour, and per-day rollups, interactive stacked bar charts (`1 Hour`, `24 Hours`, `7 Days`, `30 Days`), top-consumer breakdown, click-to-filter per app, and configurable retention (default: 7 days minute, 90 days hourly, daily kept forever).
 - **Usage alerts & native notifications:** Configure Daily, Weekly (Mon–Sun UTC), or Monthly byte thresholds globally or per app. Alerts are evaluated by the background service, deduplicated once per period, and delivered as native Windows 10/11 toast notifications.
-- **System tray, autostart & CLI:** Lightweight Slint Fluent UI with Dark/Light/System theme, Bytes/s or Bits/s display, minimize-to-tray, single-instance focus, `--minimized` sign-in autostart, and a non-admin `sluicectl` CLI.
+- **System tray, autostart & CLI:** Native GPU-rendered Rune desktop UI with Dark/Light/System theme, Bytes/s or Bits/s display, minimize-to-tray, single-instance focus, `--minimized` sign-in autostart, and a non-admin `sluicectl` CLI.
 
 ## Architecture
 
 Sluice splits privileged packet capture from the desktop UI:
 
 - **`sluice-service.exe`** (`LocalSystem` Windows Service) — runs WinDivert capture/shaping, SQLite persistence (`C:\ProgramData\Sluice\sluice.db`), daily rotating logs (`C:\ProgramData\Sluice\logs`), and a length-prefixed JSON named-pipe IPC server (`\\.\pipe\sluice`).
-- **`sluice.exe`** (non-admin desktop UI) — native Rust/Slint Fluent desktop app with `tiny-skia` charts, Win32 system tray, Win32 embedded taskbar speed meter, and WinRT toast notifications.
+- **`sluice.exe`** (non-admin desktop UI) — native GPU-rendered Rust/Rune desktop app with live vector charts, Win32 system tray, Win32 embedded taskbar speed meter, and WinRT toast notifications.
 - **`sluicectl.exe`** (non-admin CLI) — command-line client for scripting and quick inspection/rules over the same named pipe.
 
 ### Workspace Crates
@@ -31,7 +31,7 @@ Sluice splits privileged packet capture from the desktop UI:
 | `crates/storage` | Bundled SQLite repository (`rusqlite` + migrations), atomic minute/hour/day rollups, retention pruning, and alert evaluation |
 | `crates/service` | Elevated Windows Service (`install`/`uninstall`/`service`/`console`) and async IPC server |
 | `crates/sluicectl` | Command-line control client (`status`, `limit`, `block`, `global`, `pause`, `watch`, etc.) |
-| `crates/ui` | Native Slint Fluent desktop UI, `tiny-skia` charts, Win32 tray, embedded ClearType taskbar speed widget, and WinRT toasts |
+| `crates/ui` | Native GPU-rendered Rune desktop UI, vector charts, Win32 tray, embedded ClearType taskbar speed widget, and WinRT toasts |
 
 ## Installation
 

@@ -48,7 +48,9 @@ fn hero_card(s: &AppState, t: &NetTheme) -> El {
             row()
                 .gap(28.0)
                 .center_y()
-                .child(inline_rate_readout("Download", &down_val, &down_unit, t))
+                .child(inline_rate_readout(
+                    "Download", &down_val, &down_unit, t,
+                ))
                 .child(inline_rate_readout("Upload", &up_val, &up_unit, t)),
         )
         .child(
@@ -128,10 +130,7 @@ fn legend_item(label: &str, color: rune::Color, t: &NetTheme) -> El {
         )
 }
 
-fn split_speed_parts(
-    bps: u64,
-    unit: protocol::SpeedUnit,
-) -> (String, String) {
+fn split_speed_parts(bps: u64, unit: protocol::SpeedUnit) -> (String, String) {
     let formatted = format_speed(bps, unit);
     if let Some((num, suffix)) = formatted.split_once(' ') {
         (num.to_string(), suffix.to_string())

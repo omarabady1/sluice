@@ -17,7 +17,8 @@ pub fn nav_rail(s: &AppState, t: &NetTheme, layer: &mut Vec<El>) -> El {
         .border_sides([0.0, 0.0, 1.0, 0.0], t.border_subtle)
         .child(icon(&icons::BRAND_SCOPE, 22.0).color(t.accent_down));
 
-    let has_alert_dot = !s.recent_fired.is_empty() || s.enabled_alerts_count() > 0;
+    let has_alert_dot =
+        !s.recent_fired.is_empty() || s.enabled_alerts_count() > 0;
     let rules_tip = if s.rules.is_empty() {
         "Rules".to_string()
     } else {
@@ -34,9 +35,36 @@ pub fn nav_rail(s: &AppState, t: &NetTheme, layer: &mut Vec<El>) -> El {
         .w_full()
         .pt(8.0)
         .gap(4.0)
-        .child(rail_btn(s, Tab::Live, "Live", "Live traffic", &icons::ACTIVITY, false, t, layer))
-        .child(rail_btn(s, Tab::Rules, "Rules", &rules_tip, &icons::SLIDERS, false, t, layer))
-        .child(rail_btn(s, Tab::Usage, "Usage", "Usage history", &icons::CHART_BAR, false, t, layer))
+        .child(rail_btn(
+            s,
+            Tab::Live,
+            "Live",
+            "Live traffic",
+            &icons::ACTIVITY,
+            false,
+            t,
+            layer,
+        ))
+        .child(rail_btn(
+            s,
+            Tab::Rules,
+            "Rules",
+            &rules_tip,
+            &icons::SLIDERS,
+            false,
+            t,
+            layer,
+        ))
+        .child(rail_btn(
+            s,
+            Tab::Usage,
+            "Usage",
+            "Usage history",
+            &icons::CHART_BAR,
+            false,
+            t,
+            layer,
+        ))
         .child(rail_btn(
             s,
             Tab::Alerts,
@@ -89,11 +117,7 @@ fn rail_btn(
 ) -> El {
     let active = s.active_tab == tab;
     let hovered = s.hovered_nav_tab == Some(tab);
-    let icon_color = if active {
-        t.text_primary
-    } else {
-        t.text_muted
-    };
+    let icon_color = if active { t.text_primary } else { t.text_muted };
 
     let edge_bar = el().w(2.0).h(22.0).fill(if active {
         t.accent_down

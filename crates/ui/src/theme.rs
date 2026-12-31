@@ -274,55 +274,55 @@ pub mod icons {
 
     /// Sluice Headgate monogram matching the Windows app icon.
     pub static BRAND_SCOPE: Icon = Icon {
-        name: "nm-brand-scope",
+        name: "sluice-brand-scope",
         view: 24.0,
         body: r#"<path d="M2 22V8.6A3.1 3.1 0 0 1 5.1 5.5H8.2V17H22V22Z" fill="currentColor"/><path d="M10.5 2H22V6.2H14.7V14.7H10.5Z" fill="currentColor"/>"#,
     };
 
     pub static ACTIVITY: Icon = Icon {
-        name: "nm-activity",
+        name: "sluice-activity",
         view: 16.0,
         body: r#"<path d="M1.75 8.5H4.5L6.25 3.5L9.5 12.5L11.25 8.5H14.25" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>"#,
     };
 
     pub static SLIDERS: Icon = Icon {
-        name: "nm-sliders",
+        name: "sluice-sliders",
         view: 16.0,
         body: r#"<path d="M2.5 4.5H13.5M2.5 8H13.5M2.5 11.5H13.5" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/><circle cx="5.5" cy="4.5" r="1.5" fill="currentColor"/><circle cx="10.5" cy="8" r="1.5" fill="currentColor"/><circle cx="6.5" cy="11.5" r="1.5" fill="currentColor"/>"#,
     };
 
     pub static CHART_BAR: Icon = Icon {
-        name: "nm-chart-bar",
+        name: "sluice-chart-bar",
         view: 16.0,
         body: r#"<path d="M2.5 13.5H13.5" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/><path d="M4.5 13.5V8.5M8 13.5V3.5M11.5 13.5V6.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>"#,
     };
 
     pub static BELL: Icon = Icon {
-        name: "nm-bell",
+        name: "sluice-bell",
         view: 16.0,
         body: r#"<path d="M8 2.25A3.5 3.5 0 0 0 4.5 5.75V8.5L3.25 10.5H12.75L11.5 8.5V5.75A3.5 3.5 0 0 0 8 2.25Z" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round" fill="none"/><path d="M6.5 12.25A1.5 1.5 0 0 0 9.5 12.25" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" fill="none"/>"#,
     };
 
     pub static SETTINGS: Icon = Icon {
-        name: "nm-settings",
+        name: "sluice-settings",
         view: 16.0,
         body: r#"<circle cx="8" cy="8" r="2.2" stroke="currentColor" stroke-width="1.35" fill="none"/><path d="M8 2.2V3.6M8 12.4V13.8M2.2 8H3.6M12.4 8H13.8M3.9 3.9L4.9 4.9M11.1 11.1L12.1 12.1M12.1 3.9L11.1 4.9M4.9 11.1L3.9 12.1" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/>"#,
     };
 
     pub static SEARCH: Icon = Icon {
-        name: "nm-search",
+        name: "sluice-search",
         view: 16.0,
         body: r#"<circle cx="7" cy="7" r="4" stroke="currentColor" stroke-width="1.35" fill="none"/><path d="M10.2 10.2L13.2 13.2" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/>"#,
     };
 
     pub static CLOSE: Icon = Icon {
-        name: "nm-close",
+        name: "sluice-close",
         view: 16.0,
         body: r#"<path d="M4.2 4.2L11.8 11.8M11.8 4.2L4.2 11.8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>"#,
     };
 
     pub static REFRESH: Icon = Icon {
-        name: "nm-refresh",
+        name: "sluice-refresh",
         view: 16.0,
         body: r#"<path d="M12.8 8A4.8 4.8 0 1 1 11.4 4.6L13.2 6.2M13.2 2.8V6.2H9.8" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" fill="none"/>"#,
     };

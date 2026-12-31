@@ -1,7 +1,6 @@
 //! Shared domain types and IPC protocol definitions for Sluice.
 
 use serde::{Deserialize, Serialize};
-use ts_rs::TS;
 
 /// Current named-pipe IPC protocol version.
 pub const PROTOCOL_VERSION: u32 = 1;
@@ -17,16 +16,7 @@ pub const MAX_IPC_FRAME_LEN: usize = 4 * 1024 * 1024;
 /// Typically a lowercased full executable path, or one of the special keys
 /// `"system"`, `"unknown"`, or `"name:<exe>"`.
 #[derive(
-    Debug,
-    Clone,
-    PartialEq,
-    Eq,
-    Hash,
-    PartialOrd,
-    Ord,
-    Serialize,
-    Deserialize,
-    TS,
+    Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize,
 )]
 pub struct AppKey(pub String);
 
@@ -65,9 +55,7 @@ impl AppKey {
 }
 
 /// Direction of network traffic relative to this host.
-#[derive(
-    Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, TS,
-)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum Direction {
     /// Inbound traffic arriving at this host.
     Download,
@@ -76,17 +64,15 @@ pub enum Direction {
 }
 
 /// Per-application bandwidth limiting or blocking rule.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Rule {
     /// Canonical application identifier this rule targets.
     pub app_key: AppKey,
     /// Optional download speed limit in bytes per second.
     #[serde(default)]
-    #[ts(type = "number | null")]
     pub down_limit_bps: Option<u64>,
     /// Optional upload speed limit in bytes per second.
     #[serde(default)]
-    #[ts(type = "number | null")]
     pub up_limit_bps: Option<u64>,
     /// When `true`, all traffic for this application is dropped.
     #[serde(default)]
@@ -102,21 +88,19 @@ fn default_true() -> bool {
 
 /// Machine-wide bandwidth caps applied across all applications.
 #[derive(
-    Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, TS,
+    Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize,
 )]
 pub struct GlobalLimit {
     /// Optional total download speed limit in bytes per second.
     #[serde(default)]
-    #[ts(type = "number | null")]
     pub down_limit_bps: Option<u64>,
     /// Optional total upload speed limit in bytes per second.
     #[serde(default)]
-    #[ts(type = "number | null")]
     pub up_limit_bps: Option<u64>,
 }
 
 /// Per-application live speed and cumulative session statistics.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct AppTraffic {
     /// Canonical application identifier.
     pub app_key: AppKey,
@@ -125,39 +109,32 @@ pub struct AppTraffic {
     /// Full executable path, when available.
     pub exe_path: Option<String>,
     /// Current download rate in bytes per second.
-    #[ts(type = "number")]
     pub down_bps: u64,
     /// Current upload rate in bytes per second.
-    #[ts(type = "number")]
     pub up_bps: u64,
     /// Total downloaded bytes observed in this session.
-    #[ts(type = "number")]
     pub session_down: u64,
     /// Total uploaded bytes observed in this session.
-    #[ts(type = "number")]
     pub session_up: u64,
     /// Process IDs associated with this application in the current tick.
     pub pids: Vec<u32>,
 }
 
 /// Point-in-time network activity snapshot across all applications.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Snapshot {
     /// Unix timestamp in milliseconds when the snapshot was taken.
-    #[ts(type = "number")]
     pub timestamp_ms: u64,
     /// Aggregate download rate in bytes per second.
-    #[ts(type = "number")]
     pub total_down_bps: u64,
     /// Aggregate upload rate in bytes per second.
-    #[ts(type = "number")]
     pub total_up_bps: u64,
     /// Per-application traffic entries.
     pub apps: Vec<AppTraffic>,
 }
 
 /// Time granularity for historical usage queries.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum UsageGranularity {
     /// Per-minute buckets.
     Minute,
@@ -168,21 +145,18 @@ pub enum UsageGranularity {
 }
 
 /// Single time bucket in a historical usage series.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct UsagePoint {
     /// Bucket start Unix timestamp in milliseconds.
-    #[ts(type = "number")]
     pub timestamp_ms: u64,
     /// Total downloaded bytes in this bucket.
-    #[ts(type = "number")]
     pub bytes_down: u64,
     /// Total uploaded bytes in this bucket.
-    #[ts(type = "number")]
     pub bytes_up: u64,
 }
 
 /// Aggregate historical usage for a single application over a queried range.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct AppUsageSummary {
     /// Canonical application identifier.
     pub app_key: AppKey,
@@ -191,15 +165,13 @@ pub struct AppUsageSummary {
     /// Full executable path, when known.
     pub exe_path: Option<String>,
     /// Total downloaded bytes in the queried window.
-    #[ts(type = "number")]
     pub bytes_down: u64,
     /// Total uploaded bytes in the queried window.
-    #[ts(type = "number")]
     pub bytes_up: u64,
 }
 
 /// Historical usage query response containing a time series and top apps.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct UsageReport {
     /// Granularity of the returned time series.
     pub granularity: UsageGranularity,
@@ -211,7 +183,7 @@ pub struct UsageReport {
 
 /// UI color theme preference.
 #[derive(
-    Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, TS,
+    Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize,
 )]
 pub enum ThemePreference {
     /// Follow the Windows system setting.
@@ -225,7 +197,7 @@ pub enum ThemePreference {
 
 /// Display unit preference for network transfer rates.
 #[derive(
-    Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, TS,
+    Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize,
 )]
 pub enum SpeedUnit {
     /// Bytes per second (KB/s, MB/s).
@@ -237,7 +209,7 @@ pub enum SpeedUnit {
 
 /// Display mode for the embedded Windows taskbar speed meter.
 #[derive(
-    Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, TS,
+    Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize,
 )]
 pub enum TaskbarDisplayMode {
     /// Show live download speed on a single compact line.
@@ -248,7 +220,7 @@ pub enum TaskbarDisplayMode {
 }
 
 /// Persistent user-configurable application settings.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Settings {
     /// Visual theme preference.
     #[serde(default)]
@@ -300,7 +272,7 @@ impl Default for Settings {
 }
 
 /// Time window over which a data-usage alert threshold is evaluated.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum AlertPeriod {
     /// Calendar day (UTC).
     Daily,
@@ -311,27 +283,24 @@ pub enum AlertPeriod {
 }
 
 /// User-configured data usage threshold alert rule.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct AlertRule {
     /// Database identifier (`0` when creating a new alert).
-    #[ts(type = "number")]
     pub id: i64,
     /// Target application, or `None` for total machine usage.
     pub app_key: Option<AppKey>,
     /// Evaluation period.
     pub period: AlertPeriod,
     /// Combined download + upload byte threshold that triggers the alert.
-    #[ts(type = "number")]
     pub threshold_bytes: u64,
     /// Whether this alert rule is active.
     pub enabled: bool,
 }
 
 /// Event emitted when an [`AlertRule`] crosses its threshold for a period.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct AlertFiredEvent {
     /// Identifier of the triggered alert rule.
-    #[ts(type = "number")]
     pub alert_id: i64,
     /// Target application, or `None` for total machine usage.
     pub app_key: Option<AppKey>,
@@ -340,18 +309,15 @@ pub struct AlertFiredEvent {
     /// Evaluation period.
     pub period: AlertPeriod,
     /// Bytes observed so far in the period.
-    #[ts(type = "number")]
     pub used_bytes: u64,
     /// Configured threshold in bytes.
-    #[ts(type = "number")]
     pub threshold_bytes: u64,
     /// Unix timestamp in milliseconds when the alert fired.
-    #[ts(type = "number")]
     pub timestamp_ms: u64,
 }
 
 /// Summary of the background service's current runtime state.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ServiceStatus {
     /// Service crate version string.
     pub version: String,
@@ -368,7 +334,7 @@ pub struct ServiceStatus {
 }
 
 /// Structured error returned for a failed IPC request.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ApiError {
     /// Machine-readable error code (e.g. `"invalid_protocol"`, `"storage"`).
     pub code: String,
@@ -377,7 +343,7 @@ pub struct ApiError {
 }
 
 /// Client-to-service IPC frame message.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "type", content = "data")]
 pub enum ClientMessage {
     /// Mandatory initial handshake sent by every client upon connecting.
@@ -388,7 +354,6 @@ pub enum ClientMessage {
     /// Tagged request expecting a matching [`ServerMessage::Response`].
     Request {
         /// Client-chosen correlation identifier.
-        #[ts(type = "number")]
         id: u64,
         /// Request operation and arguments.
         payload: RequestPayload,
@@ -396,7 +361,7 @@ pub enum ClientMessage {
 }
 
 /// Request operations accepted by `sluice-service`.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "op", content = "args")]
 pub enum RequestPayload {
     /// Queries current service state and policy summary.
@@ -432,10 +397,8 @@ pub enum RequestPayload {
         /// Optional app filter (`None` queries total usage).
         app_key: Option<AppKey>,
         /// Inclusive range start in Unix milliseconds.
-        #[ts(type = "number")]
         from_ms: u64,
         /// Inclusive range end in Unix milliseconds.
-        #[ts(type = "number")]
         to_ms: u64,
         /// Bucket granularity.
         granularity: UsageGranularity,
@@ -457,13 +420,12 @@ pub enum RequestPayload {
     /// Deletes a usage alert rule by identifier.
     DeleteAlert {
         /// Alert rule identifier.
-        #[ts(type = "number")]
         id: i64,
     },
 }
 
 /// Success payload carried inside [`ServerMessage::Response`].
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "kind", content = "value")]
 pub enum ResponseData {
     /// Handshake acknowledgment returned in response to [`ClientMessage::Hello`].
@@ -501,7 +463,7 @@ pub enum ResponseData {
 }
 
 /// Asynchronous server-to-client broadcast event.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "event", content = "data")]
 pub enum ServerEvent {
     /// 1 Hz live traffic snapshot.
@@ -522,13 +484,12 @@ pub enum ServerEvent {
 }
 
 /// Service-to-client IPC frame message.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "type", content = "data")]
 pub enum ServerMessage {
     /// Response correlated to a client request (`id == 0` for `Hello`).
     Response {
         /// Request correlation identifier.
-        #[ts(type = "number")]
         id: u64,
         /// Operation result.
         result: Result<ResponseData, ApiError>,
@@ -569,16 +530,6 @@ mod tests {
         let back_resp: ServerMessage =
             serde_json::from_str(&raw_resp).expect("deserialize response");
         assert_eq!(resp, back_resp);
-    }
-
-    #[test]
-    fn ts_rs_generates_typescript_definitions() {
-        let cfg = ts_rs::Config::default();
-        let client_ts = ClientMessage::decl(&cfg);
-        let server_ts = ServerMessage::decl(&cfg);
-        assert!(client_ts.contains("Hello"));
-        assert!(server_ts.contains("Response"));
-        assert!(server_ts.contains("Event"));
     }
 
     #[test]

@@ -380,16 +380,12 @@ fn rule_row(s: &AppState, rule: &Rule, t: &NetTheme) -> El {
         )
         .child(
             row().w(78.0).center_y().child(
-                el().px(7.0)
-                    .py(2.0)
-                    .radius(4.0)
-                    .fill(mode_bg)
-                    .child(
-                        text(mode_label)
-                            .font(t.kit.ty.small_medium)
-                            .color(mode_fg)
-                            .single_line(),
-                    ),
+                el().px(7.0).py(2.0).radius(4.0).fill(mode_bg).child(
+                    text(mode_label)
+                        .font(t.kit.ty.small_medium)
+                        .color(mode_fg)
+                        .single_line(),
+                ),
             ),
         )
         .child(

@@ -292,12 +292,7 @@ fn service_section(s: &AppState, t: &NetTheme) -> El {
             },
             t,
         ))
-        .child(kv_line(
-            "WinDivert shaper",
-            shaper_val,
-            t.text_secondary,
-            t,
-        ))
+        .child(kv_line("WinDivert shaper", shaper_val, t.text_secondary, t))
         .child(kv_line("Service version", &ver_val, t.text_primary, t));
 
     let quit_row = row()

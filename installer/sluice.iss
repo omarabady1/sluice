@@ -1,7 +1,7 @@
 ; Sluice Windows Installer Script (Inno Setup 6)
 ; Builds an unsigned per-machine x64 installer that installs the elevated
 ; Sluice Windows Service, WinDivert driver files, sluicectl CLI, and native
-; Slint desktop UI.
+; Rune desktop UI.
 
 #ifndef AppVersion
   #define AppVersion "0.2.0"

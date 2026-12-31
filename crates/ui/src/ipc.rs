@@ -1,6 +1,6 @@
-//! Background auto-reconnecting named-pipe IPC bridge for the Slint desktop UI.
+//! Background auto-reconnecting named-pipe IPC bridge for the Rune desktop UI.
 
-use std::collections::HashSet;
+use std::collections::HashMap;
 use std::time::Duration;
 
 use bytes::Bytes;
@@ -16,7 +16,23 @@ use tokio::time::sleep;
 use tokio_util::codec::{Framed, LengthDelimitedCodec};
 use tracing::{debug, info, warn};
 
-/// Events pushed from the background IPC thread to the Slint UI event loop.
+/// Routing tag distinguishing concurrent `GetUsage` queries so their responses
+/// land in the right UI panel without clobbering one another.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum UsageTag {
+    /// Main chart + top-consumers query for the selected Usage range.
+    Main,
+    /// Per-day summary list shown directly beneath the Usage chart.
+    DailyList,
+    /// Per-day detail (hourly series + per-app breakdown) for a tapped UTC day.
+    DayDetailHourly(u64),
+    /// Fallback per-day detail (from `usage_day`) for days older than hourly retention.
+    DayDetailDailyFallback(u64),
+    /// Today's usage shown in the taskbar hover bubble.
+    Today,
+}
+
+/// Events pushed from the background IPC thread to the Rune UI event loop.
 #[derive(Debug, Clone)]
 pub enum UiEvent {
     /// Named-pipe connection state changed.
@@ -33,10 +49,8 @@ pub enum UiEvent {
     Status(ServiceStatus),
     /// Persisted user settings loaded.
     Settings(Settings),
-    /// Historical usage report response received.
-    Usage(UsageReport),
-    /// Answer to [`IpcClient::send_today_usage`].
-    TodayUsage(UsageReport),
+    /// Historical usage report response routed by [`UsageTag`].
+    Usage { tag: UsageTag, report: UsageReport },
     /// Full list of configured usage alerts loaded.
     Alerts(Vec<AlertRule>),
     /// Single created or updated alert rule saved.
@@ -47,51 +61,49 @@ pub enum UiEvent {
     Error(String),
 }
 
-/// A request and where its answer goes.
 struct Outgoing {
     payload: RequestPayload,
-    /// Deliver the usage report as [`UiEvent::TodayUsage`], so that it does not
-    /// replace the one on the Usage page.
-    for_today: bool,
+    usage_tag: Option<UsageTag>,
 }
 
-/// Non-blocking IPC sender handle used by Slint UI callbacks.
+/// Non-blocking IPC sender handle used by Rune UI handlers.
 #[derive(Clone)]
 pub struct IpcClient {
     cmd_tx: mpsc::UnboundedSender<Outgoing>,
 }
 
 impl IpcClient {
-    /// Spawns a lightweight background thread running a single-threaded Tokio
-    /// runtime that maintains the named-pipe connection and delivers
-    /// [`UiEvent`]s via `on_event`.
+    /// Spawns a background thread running a single-threaded Tokio runtime that
+    /// maintains the named-pipe connection and delivers [`UiEvent`]s via
+    /// `on_event`.
     pub fn start(on_event: impl Fn(UiEvent) + Send + Sync + 'static) -> Self {
         let (cmd_tx, cmd_rx) = mpsc::unbounded_channel();
         let _ = std::thread::Builder::new()
-            .name("sluice-ui-ipc".to_string())
+            .name("sluice-ipc".to_string())
             .spawn(move || {
                 let rt = tokio::runtime::Builder::new_current_thread()
                     .enable_all()
                     .build()
-                    .expect("failed to start UI IPC runtime");
+                    .expect("failed to start Rune UI IPC runtime");
                 rt.block_on(supervisor(cmd_rx, on_event));
             });
         Self { cmd_tx }
     }
 
-    /// Queues an IPC request to be sent to `sluice-service`.
+    /// Queues a standard IPC request to be sent to `sluice-service`.
     pub fn send(&self, payload: RequestPayload) {
         let _ = self.cmd_tx.send(Outgoing {
             payload,
-            for_today: false,
+            usage_tag: None,
         });
     }
 
-    /// Queues a usage query answered by [`UiEvent::TodayUsage`].
-    pub fn send_today_usage(&self, query: RequestPayload) {
+    /// Queues a `GetUsage` request tagged so its response routes to the
+    /// matching Usage panel or taskbar hover bubble.
+    pub fn send_usage(&self, tag: UsageTag, query: RequestPayload) {
         let _ = self.cmd_tx.send(Outgoing {
             payload: query,
-            for_today: true,
+            usage_tag: Some(tag),
         });
     }
 }
@@ -179,7 +191,7 @@ async fn run_session(
     on_event: &impl Fn(UiEvent),
 ) -> Result<(), String> {
     let mut next_id = 1u64;
-    let mut today_ids = HashSet::new();
+    let mut pending_usage: HashMap<u64, UsageTag> = HashMap::new();
     for init in [
         RequestPayload::Subscribe,
         RequestPayload::GetStatus,
@@ -197,13 +209,13 @@ async fn run_session(
     loop {
         tokio::select! {
             cmd = cmd_rx.recv() => {
-                let Some(Outgoing { payload, for_today }) = cmd else {
+                let Some(Outgoing { payload, usage_tag }) = cmd else {
                     break;
                 };
                 let id = next_id;
                 next_id += 1;
-                if for_today {
-                    today_ids.insert(id);
+                if let Some(tag) = usage_tag {
+                    pending_usage.insert(id, tag);
                 }
                 send_msg(&mut framed, &ClientMessage::Request { id, payload }).await?;
             }
@@ -214,14 +226,21 @@ async fn run_session(
                 let bytes = frame.map_err(|e| e.to_string())?;
                 match serde_json::from_slice::<ServerMessage>(&bytes) {
                     Ok(ServerMessage::Response { id, result })
-                        if today_ids.remove(&id) =>
+                        if pending_usage.contains_key(&id) =>
                     {
+                        let tag = pending_usage.remove(&id).unwrap_or(UsageTag::Main);
                         match result {
                             Ok(ResponseData::Usage(report)) => {
-                                on_event(UiEvent::TodayUsage(report));
+                                on_event(UiEvent::Usage { tag, report });
                             }
-                            other => {
-                                debug!(?other, "today's usage unavailable");
+                            Ok(_) => {}
+                            Err(err) => {
+                                if tag != UsageTag::Today {
+                                    on_event(UiEvent::Error(format!(
+                                        "{}: {}",
+                                        err.code, err.message
+                                    )));
+                                }
                             }
                         }
                     }
@@ -238,7 +257,7 @@ fn dispatch_server_msg(msg: ServerMessage, on_event: &impl Fn(UiEvent)) {
     match msg {
         ServerMessage::Response { result, .. } => match result {
             Ok(ResponseData::Status(status)) => {
-                on_event(UiEvent::Status(status))
+                on_event(UiEvent::Status(status));
             }
             Ok(ResponseData::Snapshot(snap)) => on_event(UiEvent::Tick(snap)),
             Ok(ResponseData::Rules {
@@ -254,7 +273,10 @@ fn dispatch_server_msg(msg: ServerMessage, on_event: &impl Fn(UiEvent)) {
                 on_event(UiEvent::Settings(settings));
             }
             Ok(ResponseData::Usage(report)) => {
-                on_event(UiEvent::Usage(report));
+                on_event(UiEvent::Usage {
+                    tag: UsageTag::Main,
+                    report,
+                });
             }
             Ok(ResponseData::Alerts(alerts)) => {
                 on_event(UiEvent::Alerts(alerts));
@@ -282,7 +304,7 @@ fn dispatch_server_msg(msg: ServerMessage, on_event: &impl Fn(UiEvent)) {
                 rules,
             }),
             ServerEvent::ServiceState(status) => {
-                on_event(UiEvent::Status(status))
+                on_event(UiEvent::Status(status));
             }
             ServerEvent::AlertFired(alert_evt) => {
                 on_event(UiEvent::AlertFired(alert_evt));

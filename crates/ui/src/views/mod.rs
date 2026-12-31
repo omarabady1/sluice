@@ -62,7 +62,7 @@ pub fn root_view(s: &AppState, cx: &mut Cx<AppState>) -> El {
         .child(page_area);
 
     let shell = row()
-        .key("nm-root")
+        .key("sluice-root")
         .w_full()
         .h_full()
         .fill(t.bg_canvas)

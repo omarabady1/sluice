@@ -116,12 +116,7 @@ fn range_toolbar(s: &AppState, t: &NetTheme) -> El {
         .child(right)
 }
 
-fn range_tab(
-    s: &AppState,
-    range: UsageRange,
-    label: &str,
-    t: &NetTheme,
-) -> El {
+fn range_tab(s: &AppState, range: UsageRange, label: &str, t: &NetTheme) -> El {
     let active = s.usage_range == range;
     col()
         .key(format!("usage-range-{}", range.index()))
@@ -169,8 +164,20 @@ fn kpi_strip(s: &AppState, t: &NetTheme) -> El {
         .fill(t.bg_card)
         .border(1.0, t.border)
         .child(kpi_cell(&total_title, total, None, false, t))
-        .child(kpi_cell("Downloaded", s.usage_total_down, Some(t.accent_down), true, t))
-        .child(kpi_cell("Uploaded", s.usage_total_up, Some(t.accent_up), true, t))
+        .child(kpi_cell(
+            "Downloaded",
+            s.usage_total_down,
+            Some(t.accent_down),
+            true,
+            t,
+        ))
+        .child(kpi_cell(
+            "Uploaded",
+            s.usage_total_up,
+            Some(t.accent_up),
+            true,
+            t,
+        ))
 }
 
 fn kpi_cell(
@@ -656,27 +663,24 @@ fn day_detail_pane(
     }
 
     // Per-app table for the selected day
-    let mut apps_block = col()
-        .w_full()
-        .gap(4.0)
-        .child(
-            row()
-                .w_full()
-                .justify_between()
-                .center_y()
-                .child(
-                    text("Applications on this day")
-                        .font(t.kit.ty.small)
-                        .color(t.text_muted)
-                        .single_line(),
-                )
-                .child(
-                    text("Click an app to filter")
-                        .font(t.kit.ty.small)
-                        .color(t.text_muted)
-                        .single_line(),
-                ),
-        );
+    let mut apps_block = col().w_full().gap(4.0).child(
+        row()
+            .w_full()
+            .justify_between()
+            .center_y()
+            .child(
+                text("Applications on this day")
+                    .font(t.kit.ty.small)
+                    .color(t.text_muted)
+                    .single_line(),
+            )
+            .child(
+                text("Click an app to filter")
+                    .font(t.kit.ty.small)
+                    .color(t.text_muted)
+                    .single_line(),
+            ),
+    );
 
     if detail.apps.is_empty() {
         apps_block = apps_block.child(
@@ -741,7 +745,8 @@ fn day_detail_pane(
             );
         apps_block = apps_block.child(cols_hdr);
         for app in &detail.apps {
-            apps_block = apps_block.child(compact_day_app_row(s, app, day_sum, t));
+            apps_block =
+                apps_block.child(compact_day_app_row(s, app, day_sum, t));
         }
     }
 
@@ -959,15 +964,11 @@ fn top_app_row(
                 .gap(8.0)
                 .center_y()
                 .child(
-                    row()
-                        .w(80.0)
-                        .h(3.0)
-                        .fill(t.border_subtle)
-                        .child(
-                            el().w((80.0 * (pct as f32 / 100.0)).clamp(2.0, 80.0))
-                                .h_full()
-                                .fill(t.accent_down),
-                        ),
+                    row().w(80.0).h(3.0).fill(t.border_subtle).child(
+                        el().w((80.0 * (pct as f32 / 100.0)).clamp(2.0, 80.0))
+                            .h_full()
+                            .fill(t.accent_down),
+                    ),
                 )
                 .child(
                     text(format!("{pct:.0}%"))

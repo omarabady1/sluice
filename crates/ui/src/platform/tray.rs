@@ -27,7 +27,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
 use windows::core::PCWSTR;
 
 /// Hidden Win32 window class used by the tray thread and single-instance check.
-pub const TRAY_WINDOW_CLASS: &str = "SluiceRuneTrayWindow";
+pub const TRAY_WINDOW_CLASS: &str = "SluiceTrayWindow";
 
 /// Custom message sent by a secondary instance to restore the main UI window.
 pub const WM_APP_SHOW_WINDOW: u32 = WM_APP + 2;
@@ -40,7 +40,7 @@ const MENU_OPEN: usize = 1001;
 const MENU_TOGGLE_PAUSE: usize = 1002;
 const MENU_QUIT: usize = 1003;
 
-/// User actions emitted from the system tray into the Slint event loop.
+/// User actions emitted from the system tray into the UI event loop.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TrayCommand {
     /// Show and focus the main Sluice window.

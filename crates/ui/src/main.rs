@@ -1,469 +1,267 @@
 #![windows_subsystem = "windows"]
 
-//! Native Windows 11 Fluent desktop UI for Sluice built with Slint.
+//! Native GPU-rendered Windows desktop UI for Sluice built with Rune.
+//!
+//! Supports headless verification via `--snap`, `--tree`, `--script`, and
+//! demo `--scene` presets (`live`, `rules`, `usage`, `usage-day`, `alerts`,
+//! `settings`, `limit-dialog`).
 
-mod autostart;
-mod bubble;
-mod chart;
-mod controller;
-mod dock;
-
+mod charts;
 mod format;
 mod icons;
 mod ipc;
-mod notify;
-mod single_instance;
-mod taskbar_widget;
-mod tray;
+mod platform;
+mod state;
+mod theme;
+mod views;
 
-use std::cell::RefCell;
-use std::rc::Rc;
-
-use slint::CloseRequestResponse;
+use rune::{App, AppSpec, CloseResponse, Tx};
 use tracing_subscriber::EnvFilter;
 
-use crate::controller::UiController;
 use crate::ipc::IpcClient;
-use crate::single_instance::SingleInstanceGuard;
-use crate::taskbar_widget::{TaskbarCommand, TaskbarWidgetHandle};
-use crate::tray::{TrayCommand, TrayHandle};
+use crate::platform::single_instance::SingleInstanceGuard;
+use crate::platform::taskbar_widget::TaskbarWidgetHandle;
+use crate::platform::tray::TrayHandle;
+use crate::state::{AppState, Tab};
+use crate::views::root_view;
 
-slint::include_modules!();
+fn is_headless_or_scene_invocation() -> bool {
+    std::env::args().any(|a| {
+        matches!(
+            a.as_str(),
+            "--snap" | "--tree" | "--script" | "--scene" | "--frames"
+        )
+    })
+}
 
-fn main() -> anyhow::Result<()> {
+fn on_close_request(state: &mut AppState, tx: &mut Tx) -> CloseResponse {
+    if state.settings.minimize_to_tray && !state.demo_mode {
+        if let Some(handle) = &state.app_handle {
+            handle.hide();
+        }
+        CloseResponse::Defer
+    } else {
+        state.quit_app(tx);
+        CloseResponse::Close
+    }
+}
+
+fn scene_live(s: &mut AppState) {
+    s.populate_demo_data(Tab::Live);
+    s.selected_app_key =
+        Some(r"c:\program files\google\chrome\application\chrome.exe".into());
+}
+
+fn scene_rules(s: &mut AppState) {
+    s.populate_demo_data(Tab::Rules);
+}
+
+fn scene_usage(s: &mut AppState) {
+    s.populate_demo_data(Tab::Usage);
+}
+
+fn scene_usage_day(s: &mut AppState) {
+    s.populate_demo_data(Tab::Usage);
+    if let Some(first_day) = s.daily_days.first().map(|d| d.day_ts_ms) {
+        s.tap_usage_day(first_day);
+    }
+}
+
+fn scene_alerts(s: &mut AppState) {
+    s.populate_demo_data(Tab::Alerts);
+}
+
+fn scene_settings(s: &mut AppState) {
+    s.populate_demo_data(Tab::Settings);
+}
+
+fn scene_limit_dialog(s: &mut AppState) {
+    s.populate_demo_data(Tab::Live);
+    s.open_limit_dialog(r"c:\program files (x86)\steam\steam.exe");
+}
+
+fn main() {
     let filter = EnvFilter::try_from_default_env()
         .unwrap_or_else(|_| EnvFilter::new("info"));
     let _ = tracing_subscriber::fmt().with_env_filter(filter).try_init();
 
-    let Some(_instance_guard) =
-        SingleInstanceGuard::acquire_or_activate_existing()
-    else {
-        return Ok(());
+    let headless_run = is_headless_or_scene_invocation();
+    let start_minimized =
+        std::env::args().any(|a| a.eq_ignore_ascii_case("--minimized"));
+
+    let _instance_guard = if headless_run {
+        None
+    } else {
+        match SingleInstanceGuard::acquire_or_activate_existing() {
+            Some(guard) => Some(guard),
+            None => return,
+        }
     };
 
-    let start_minimized =
-        std::env::args().any(|arg| arg.eq_ignore_ascii_case("--minimized"));
+    let spec = AppSpec::<AppState> {
+        min_size: Some((900.0, 600.0)),
+        scenes: &[
+            ("live", scene_live),
+            ("rules", scene_rules),
+            ("usage", scene_usage),
+            ("usage-day", scene_usage_day),
+            ("alerts", scene_alerts),
+            ("settings", scene_settings),
+            ("limit-dialog", scene_limit_dialog),
+        ],
+        ..AppSpec::new("Sluice", (1180.0, 760.0), AppState::new, root_view)
+    };
 
-    let win = MainWindow::new()?;
-    let win_weak_ipc = win.as_weak();
+    let mut app = App::new(spec)
+        .keep_running()
+        .on_close_request(on_close_request);
 
-    let ipc = IpcClient::start(move |event| {
-        let win_weak = win_weak_ipc.clone();
-        let _ = slint::invoke_from_event_loop(move || {
-            if let Some(win) = win_weak.upgrade() {
-                dispatch_event(&win, event);
-            }
-        });
-    });
-
-    let win_weak_tray = win.as_weak();
-    let tray = TrayHandle::start(move |cmd| {
-        let win_weak = win_weak_tray.clone();
-        let _ = slint::invoke_from_event_loop(move || {
-            handle_tray_command(&win_weak, cmd);
-        });
-    });
-
-    let win_weak_tb = win.as_weak();
-    let taskbar = TaskbarWidgetHandle::start(move |cmd| {
-        let win_weak = win_weak_tb.clone();
-        let _ = slint::invoke_from_event_loop(move || {
-            handle_taskbar_command(&win_weak, cmd);
-        });
-    });
-
-    let controller = Rc::new(RefCell::new(UiController::new(
-        &win,
-        ipc,
-        tray.clone(),
-        taskbar.clone(),
-    )));
-    EVENT_CONTROLLER.with(|cell| {
-        *cell.borrow_mut() = Some(Rc::clone(&controller));
-    });
-
-    wire_callbacks(&win, &controller, &tray, &taskbar);
-    wire_close_handler(&win, &controller);
-
-    if !start_minimized {
-        win.show()?;
+    if start_minimized && !headless_run {
+        app = app.windowless();
     }
-    slint::run_event_loop_until_quit()?;
 
-    taskbar.shutdown();
-    tray.shutdown();
-    EVENT_CONTROLLER.with(|cell| {
-        *cell.borrow_mut() = None;
-    });
-    Ok(())
-}
+    let handle = app.handle();
 
-thread_local! {
-    static EVENT_CONTROLLER: RefCell<Option<Rc<RefCell<UiController>>>> =
-        const { RefCell::new(None) };
-}
-
-fn dispatch_event(win: &MainWindow, event: ipc::UiEvent) {
-    EVENT_CONTROLLER.with(|cell| {
-        if let Some(ctrl) = cell.borrow().as_ref() {
-            ctrl.borrow_mut().handle_event(win, event);
-        }
-    });
-}
-
-fn handle_tray_command(win_weak: &slint::Weak<MainWindow>, cmd: TrayCommand) {
-    match cmd {
-        TrayCommand::ShowWindow => {
-            if let Some(win) = win_weak.upgrade() {
-                win.window().set_minimized(false);
-                let _ = win.show();
-                single_instance::focus_main_window();
-            }
-        }
-        TrayCommand::TogglePause => {
-            EVENT_CONTROLLER.with(|cell| {
-                if let Some(ctrl) = cell.borrow().as_ref() {
-                    ctrl.borrow().toggle_pause_from_tray();
-                }
+    if !headless_run {
+        let ipc_handle = handle.clone();
+        let ipc = IpcClient::start(move |evt| {
+            ipc_handle.update(move |state, tx| {
+                state.handle_ipc_event(evt, tx);
             });
-        }
-        TrayCommand::Quit => {
-            let _ = slint::quit_event_loop();
-        }
-    }
-}
+        });
 
-fn handle_taskbar_command(
-    win_weak: &slint::Weak<MainWindow>,
-    cmd: TaskbarCommand,
-) {
-    match cmd {
-        TaskbarCommand::ShowWindow => {
-            handle_tray_command(win_weak, TrayCommand::ShowWindow);
-        }
-        TaskbarCommand::Hovered => {
-            EVENT_CONTROLLER.with(|cell| {
-                if let Some(ctrl) = cell.borrow().as_ref() {
-                    ctrl.borrow_mut().request_today_usage();
-                }
+        let tray_handle = handle.clone();
+        let tray = TrayHandle::start(move |cmd| {
+            tray_handle.update(move |state, tx| {
+                state.handle_tray_command(cmd, tx);
             });
-        }
-        TaskbarCommand::ToggleMode => {
-            if let Some(win) = win_weak.upgrade() {
-                EVENT_CONTROLLER.with(|cell| {
-                    if let Some(ctrl) = cell.borrow().as_ref() {
-                        ctrl.borrow_mut().toggle_taskbar_mode(&win);
-                    }
+        });
+
+        let tb_handle = handle.clone();
+        let taskbar = TaskbarWidgetHandle::start(move |cmd| {
+            tb_handle.update(move |state, tx| {
+                state.handle_taskbar_command(cmd, tx);
+            });
+        });
+
+        let state_handle = handle.clone();
+        let icon_handle = handle.clone();
+        app = app.init(move || {
+            let mut s = AppState::new();
+            s.icons.start_worker(move || {
+                icon_handle.update(|state, _| {
+                    state.icons.drain_ready();
                 });
-            }
-        }
-        TaskbarCommand::TogglePause => {
-            handle_tray_command(win_weak, TrayCommand::TogglePause);
-        }
-        TaskbarCommand::HideWidget => {
-            if let Some(win) = win_weak.upgrade() {
-                EVENT_CONTROLLER.with(|cell| {
-                    if let Some(ctrl) = cell.borrow().as_ref() {
-                        ctrl.borrow_mut()
-                            .on_show_taskbar_speed_toggled(&win, false);
-                    }
-                });
-            }
-        }
-        TaskbarCommand::Quit => {
-            let _ = slint::quit_event_loop();
-        }
+            });
+            s.ipc = Some(ipc);
+            s.tray = Some(tray);
+            s.taskbar = Some(taskbar);
+            s.app_handle = Some(state_handle);
+            s
+        });
     }
+
+    app.run();
 }
 
-fn wire_close_handler(
-    win: &MainWindow,
-    controller: &Rc<RefCell<UiController>>,
-) {
-    let ctrl = Rc::clone(controller);
-    win.window().on_close_requested(move || {
-        if ctrl.borrow().should_minimize_to_tray() {
-            CloseRequestResponse::HideWindow
-        } else {
-            let _ = slint::quit_event_loop();
-            CloseRequestResponse::HideWindow
-        }
-    });
-}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use rune::{Env, Runtime};
 
-fn wire_callbacks(
-    win: &MainWindow,
-    controller: &Rc<RefCell<UiController>>,
-    tray: &TrayHandle,
-    taskbar: &TaskbarWidgetHandle,
-) {
-    {
-        let ctrl = Rc::clone(controller);
-        let weak = win.as_weak();
-        win.on_tab_changed(move |idx| {
-            if let Some(w) = weak.upgrade() {
-                ctrl.borrow_mut().on_tab_changed(&w, idx);
-            }
-        });
+    fn demo_runtime(scene: fn(&mut AppState)) -> Runtime<AppState> {
+        let mut s = AppState::new();
+        scene(&mut s);
+        let env = Env {
+            system_dark: true,
+            scale: 1.0,
+        };
+        let mut rt = Runtime::new(s, root_view, (1180.0, 760.0), env);
+        rt.frame(0.0);
+        rt
     }
-    {
-        let ctrl = Rc::clone(controller);
-        win.on_search_changed(move |q| {
-            ctrl.borrow_mut().on_search_changed(q.to_string());
-        });
+
+    #[test]
+    fn nav_switches_tabs_and_usage_shows_daily_rows() {
+        let mut rt = demo_runtime(scene_live);
+        assert_eq!(rt.state.active_tab, Tab::Live);
+
+        let (x, y) = rt.find("nav-usage").expect("nav-usage tab");
+        rt.pointer_down(x, y);
+        rt.pointer_up(x, y);
+        rt.frame(1.0 / 60.0);
+
+        assert_eq!(rt.state.active_tab, Tab::Usage);
+        assert!(
+            !rt.state.daily_days.is_empty(),
+            "daily rows populated on Usage screen"
+        );
+        let first_day_ts = rt.state.daily_days[0].day_ts_ms;
+        assert!(
+            rt.find(&format!("usage-day-{first_day_ts}")).is_some(),
+            "first day row should be laid out and clickable"
+        );
     }
-    {
-        let ctrl = Rc::clone(controller);
-        win.on_active_only_toggled(move |v| {
-            ctrl.borrow_mut().on_active_only_toggled(v);
-        });
+
+    #[test]
+    fn tapping_usage_day_opens_and_closes_day_details() {
+        let mut rt = demo_runtime(scene_usage);
+        assert!(rt.state.selected_day.is_none());
+
+        let first_day_ts = rt.state.daily_days[0].day_ts_ms;
+        let key = format!("usage-day-{first_day_ts}");
+        let (x, y) = rt.find(&key).expect("first daily usage row");
+        rt.pointer_down(x, y);
+        rt.pointer_up(x, y);
+        rt.frame(1.0 / 60.0);
+
+        let detail = rt
+            .state
+            .selected_day
+            .as_ref()
+            .expect("tapping a day opens its detail view");
+        assert_eq!(detail.day_ts_ms, first_day_ts);
+        assert_eq!(detail.hourly_buckets.len(), 24);
+        assert!(!detail.apps.is_empty());
+        assert!(
+            rt.find(&format!("day-detail-{first_day_ts}")).is_some(),
+            "expanded day detail panel should render"
+        );
+
+        // Tap again to collapse
+        let (x2, y2) = rt.find(&key).expect("day row still present");
+        rt.pointer_down(x2, y2);
+        rt.pointer_up(x2, y2);
+        rt.frame(1.0 / 60.0);
+        assert!(rt.state.selected_day.is_none());
     }
-    {
-        let ctrl = Rc::clone(controller);
-        win.on_pause_toggled(move |paused| {
-            ctrl.borrow_mut().on_pause_toggled(paused);
-        });
-    }
-    {
-        let ctrl = Rc::clone(controller);
-        let weak = win.as_weak();
-        win.on_sort_clicked(move |col| {
-            if let Some(w) = weak.upgrade() {
-                ctrl.borrow_mut().on_sort_clicked(&w, col);
-            }
-        });
-    }
-    {
-        let ctrl = Rc::clone(controller);
-        let weak = win.as_weak();
-        win.on_row_clicked(move |key| {
-            if let Some(w) = weak.upgrade() {
-                ctrl.borrow_mut().on_row_clicked(&w, key.to_string());
-            }
-        });
-    }
-    {
-        let ctrl = Rc::clone(controller);
-        let weak = win.as_weak();
-        win.on_close_inspector(move || {
-            if let Some(w) = weak.upgrade() {
-                ctrl.borrow_mut().on_close_inspector(&w);
-            }
-        });
-    }
-    {
-        let ctrl = Rc::clone(controller);
-        win.on_block_clicked(move |key| {
-            ctrl.borrow_mut().on_block_clicked(key.to_string());
-        });
-    }
-    {
-        let ctrl = Rc::clone(controller);
-        let weak = win.as_weak();
-        win.on_open_limit_dialog(move |key| {
-            if let Some(w) = weak.upgrade() {
-                ctrl.borrow_mut().on_open_limit_dialog(&w, key.to_string());
-            }
-        });
-    }
-    {
-        let ctrl = Rc::clone(controller);
-        let weak = win.as_weak();
-        win.on_save_limit_dialog(move || {
-            if let Some(w) = weak.upgrade() {
-                ctrl.borrow_mut().on_save_limit_dialog(&w);
-            }
-        });
-    }
-    {
-        let ctrl = Rc::clone(controller);
-        let weak = win.as_weak();
-        win.on_remove_limit_dialog(move || {
-            if let Some(w) = weak.upgrade() {
-                ctrl.borrow_mut().on_remove_limit_dialog(&w);
-            }
-        });
-    }
-    {
-        let ctrl = Rc::clone(controller);
-        let weak = win.as_weak();
-        win.on_save_global_limit(move || {
-            if let Some(w) = weak.upgrade() {
-                ctrl.borrow_mut().on_save_global_limit(&w);
-            }
-        });
-    }
-    {
-        let ctrl = Rc::clone(controller);
-        win.on_clear_global_limit(move || {
-            ctrl.borrow_mut().on_clear_global_limit();
-        });
-    }
-    {
-        let ctrl = Rc::clone(controller);
-        win.on_toggle_rule_enabled(move |key, enabled| {
-            ctrl.borrow_mut()
-                .on_toggle_rule_enabled(key.to_string(), enabled);
-        });
-    }
-    {
-        let ctrl = Rc::clone(controller);
-        win.on_delete_rule(move |key| {
-            ctrl.borrow_mut().on_delete_rule(key.to_string());
-        });
-    }
-    {
-        let ctrl = Rc::clone(controller);
-        let weak = win.as_weak();
-        win.on_usage_range_selected(move |idx| {
-            if let Some(w) = weak.upgrade() {
-                ctrl.borrow_mut().on_usage_range_selected(&w, idx);
-            }
-        });
-    }
-    {
-        let ctrl = Rc::clone(controller);
-        let weak = win.as_weak();
-        win.on_usage_app_selected(move |key| {
-            if let Some(w) = weak.upgrade() {
-                ctrl.borrow_mut().on_usage_app_selected(&w, key.to_string());
-            }
-        });
-    }
-    {
-        let ctrl = Rc::clone(controller);
-        let weak = win.as_weak();
-        win.on_usage_clear_filter(move || {
-            if let Some(w) = weak.upgrade() {
-                ctrl.borrow_mut().on_usage_clear_filter(&w);
-            }
-        });
-    }
-    {
-        let ctrl = Rc::clone(controller);
-        let weak = win.as_weak();
-        win.on_usage_refresh_clicked(move || {
-            if let Some(w) = weak.upgrade() {
-                ctrl.borrow_mut().on_usage_refresh(&w);
-            }
-        });
-    }
-    {
-        let ctrl = Rc::clone(controller);
-        let weak = win.as_weak();
-        win.on_add_alert(move || {
-            if let Some(w) = weak.upgrade() {
-                ctrl.borrow_mut().on_add_alert(&w);
-            }
-        });
-    }
-    {
-        let ctrl = Rc::clone(controller);
-        win.on_toggle_alert_enabled(move |id, enabled| {
-            ctrl.borrow_mut().on_toggle_alert_enabled(id, enabled);
-        });
-    }
-    {
-        let ctrl = Rc::clone(controller);
-        let weak = win.as_weak();
-        win.on_delete_alert(move |id| {
-            if let Some(w) = weak.upgrade() {
-                ctrl.borrow_mut().on_delete_alert(&w, id);
-            }
-        });
-    }
-    {
-        let ctrl = Rc::clone(controller);
-        win.on_clear_recent_fired(move || {
-            ctrl.borrow_mut().on_clear_recent_fired();
-        });
-    }
-    {
-        let ctrl = Rc::clone(controller);
-        let weak = win.as_weak();
-        win.on_theme_selected(move |idx| {
-            if let Some(w) = weak.upgrade() {
-                ctrl.borrow_mut().on_theme_selected(&w, idx);
-            }
-        });
-    }
-    {
-        let ctrl = Rc::clone(controller);
-        let weak = win.as_weak();
-        win.on_speed_unit_selected(move |idx| {
-            if let Some(w) = weak.upgrade() {
-                ctrl.borrow_mut().on_speed_unit_selected(&w, idx);
-            }
-        });
-    }
-    {
-        let ctrl = Rc::clone(controller);
-        let weak = win.as_weak();
-        win.on_start_with_windows_toggled(move |enabled| {
-            if let Some(w) = weak.upgrade() {
-                ctrl.borrow_mut().on_start_with_windows_toggled(&w, enabled);
-            }
-        });
-    }
-    {
-        let ctrl = Rc::clone(controller);
-        let weak = win.as_weak();
-        win.on_minimize_to_tray_toggled(move |enabled| {
-            if let Some(w) = weak.upgrade() {
-                ctrl.borrow_mut().on_minimize_to_tray_toggled(&w, enabled);
-            }
-        });
-    }
-    {
-        let ctrl = Rc::clone(controller);
-        let weak = win.as_weak();
-        win.on_show_taskbar_speed_toggled(move |enabled| {
-            if let Some(w) = weak.upgrade() {
-                ctrl.borrow_mut().on_show_taskbar_speed_toggled(&w, enabled);
-            }
-        });
-    }
-    {
-        let ctrl = Rc::clone(controller);
-        let weak = win.as_weak();
-        win.on_taskbar_display_mode_selected(move |idx| {
-            if let Some(w) = weak.upgrade() {
-                ctrl.borrow_mut().on_taskbar_display_mode_selected(&w, idx);
-            }
-        });
-    }
-    {
-        let ctrl = Rc::clone(controller);
-        let weak = win.as_weak();
-        win.on_save_retention(move || {
-            if let Some(w) = weak.upgrade() {
-                ctrl.borrow_mut().on_save_retention(&w);
-            }
-        });
-    }
-    {
-        let tray = tray.clone();
-        let taskbar = taskbar.clone();
-        win.on_quit_requested(move || {
-            taskbar.shutdown();
-            tray.shutdown();
-            let _ = slint::quit_event_loop();
-        });
-    }
-    {
-        let weak = win.as_weak();
-        win.on_dismiss_error(move || {
-            if let Some(w) = weak.upgrade() {
-                w.set_error_message(slint::SharedString::new());
-            }
-        });
-    }
-    {
-        let weak = win.as_weak();
-        win.on_dismiss_alert_banner(move || {
-            if let Some(w) = weak.upgrade() {
-                w.set_alert_banner_message(slint::SharedString::new());
-            }
-        });
+
+    #[test]
+    fn limit_dialog_opens_from_live_row_and_saves_rule() {
+        let mut rt = demo_runtime(scene_live);
+        let chrome_key =
+            r"c:\program files\google\chrome\application\chrome.exe";
+        let (x, y) = rt
+            .find(&format!("limit-{chrome_key}"))
+            .expect("Chrome limit button");
+        rt.pointer_down(x, y);
+        rt.pointer_up(x, y);
+        rt.frame(1.0 / 60.0);
+        assert!(rt.state.limit_dialog.is_some());
+
+        let (px, py) = rt.find("preset-1 MB/s").expect("1 MB/s preset");
+        rt.pointer_down(px, py);
+        rt.pointer_up(px, py);
+        rt.frame(1.0 / 60.0);
+
+        let (sx, sy) = rt.find("dlg-save").expect("Save rule button");
+        rt.pointer_down(sx, sy);
+        rt.pointer_up(sx, sy);
+        rt.frame(1.0 / 60.0);
+
+        assert!(rt.state.limit_dialog.is_none());
+        let saved = rt.state.rules.get(chrome_key).expect("saved Chrome rule");
+        assert_eq!(saved.down_limit_bps, Some(1_048_576));
+        assert!(saved.enabled);
     }
 }

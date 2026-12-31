@@ -1,0 +1,47 @@
+{
+  "brand": "sluice",
+  "tagline": "Native Windows traffic monitor & bandwidth shaper",
+  "brief": "Real-time per-application Windows 10/11 network traffic monitor and bandwidth limiter written in 100% native Rust. Must read effortlessly at 16 px in the Windows system tray, in a 22 px single-colour navigation rail, and as a crisp desktop app icon — avoiding line charts, globes, speedometers, and water drops.",
+  "adjectives": [
+    "controlled",
+    "precise",
+    "fluid",
+    "engineered",
+    "fast"
+  ],
+  "criteria": "Success: instant visual story of bandwidth regulation without chart clichés, razor-sharp at 16 px in the tray, >3:1 internal luminance contrast, zero live text, works on light and dark Windows surfaces.",
+  "industry": "software",
+  "nav": [
+    "Live",
+    "Rules",
+    "Usage",
+    "Alerts"
+  ],
+  "brand_color": "#1D5FBF",
+  "tile_color": "#111215",
+  "greyscale": false,
+  "designer": "sluice Identity",
+  "round": 2,
+  "concepts": [
+    {
+      "name": "Headgate",
+      "symbol": "../masters/sluice-symbol-color.svg",
+      "lockup": "../masters/sluice-horizontal-color.svg",
+      "symbol_on_tile": "../masters/sluice-symbol-dark.svg",
+      "lockup_on_dark": "../masters/sluice-horizontal-dark.svg",
+      "idea": "An architectural cross-section of a sluice gate: high incoming traffic (curved cobalt flow) steps down beneath a sharp vertical sliding gate into a calm, regulated outflow.",
+      "rationale": [
+        "Encodes active bandwidth throttling — not just passive watching — in two pure geometric primitives",
+        "Material contrast: one curved fluid corner against razor-sharp 90° mechanical gate geometry",
+        "Uniform 24-unit clearance channel (widened to 28 units in the 16 px cut) keeps every gap crisp in the Windows tray",
+        "Signal Scope palette pairs Sluice Cobalt (#1D5FBF) / Signal Blue (#4A90D9) with Obsidian (#121316) / Titanium (#F4F4F5) for >3:1 internal contrast"
+      ]
+    }
+  ],
+  "recommendation": "Headgate — final approved direction in full colour, ready for desktop, tray, CLI, web, and print.",
+  "next_steps": [
+    "Windows icon.ico, 128x128.png, and 256x256.png wired into crates/ui-rune and crates/ui",
+    "22 px monochrome nav-rail SVG updated in crates/ui-rune/src/theme.rs",
+    "Master SVGs, web icons, and brand guidelines stored in brand/"
+  ]
+}

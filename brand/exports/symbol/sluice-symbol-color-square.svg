@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256"><title>sluice logo</title><g transform="translate(-4.35 -4.35) scale(1.034)">
+  <title id="title">sluice logo — full colour</title>
+  <g id="symbol">
+    <path id="flow" fill="#1D5FBF" d="M 24 232 V 92 A 32 32 0 0 1 56 60 H 88 V 180 H 232 V 232 Z"/>
+    <path id="gate" fill="#121316" d="M 112 24 H 232 V 68 H 156 V 156 H 112 Z"/>
+  </g>
+</g></svg>

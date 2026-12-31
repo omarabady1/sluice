@@ -12,7 +12,9 @@ mod usage_page;
 use rune::{Cx, El, col, el, row, text};
 use rune_kit::{Button, ButtonVariant, ControlSize};
 
-use crate::state::{AppState, Tab};
+use crate::format::format_bytes;
+use crate::platform::updater::CURRENT_VERSION;
+use crate::state::{AppState, Tab, UpdateStatus};
 use crate::theme::NetTheme;
 
 /// Top-level Rune view function for Sluice (Signal Scope).
@@ -41,6 +43,9 @@ pub fn root_view(s: &AppState, cx: &mut Cx<AppState>) -> El {
     }
     if let Some(alert_msg) = &s.alert_banner_message {
         page_area = page_area.child(alert_banner(alert_msg, t));
+    }
+    if let Some(banner) = update_banner(s, t) {
+        page_area = page_area.child(banner);
     }
 
     let page = match s.active_tab {
@@ -213,4 +218,143 @@ fn alert_banner(msg: &str, t: &NetTheme) -> El {
                         .key("dismiss-alert-banner"),
                 ),
         )
+}
+
+fn update_banner(s: &AppState, t: &NetTheme) -> Option<El> {
+    if s.update_banner_dismissed {
+        return None;
+    }
+    match &s.update_status {
+        UpdateStatus::Available(rel) => Some(
+            row()
+                .key("banner-update")
+                .w_full()
+                .px(12.0)
+                .py(8.0)
+                .gap(10.0)
+                .center_y()
+                .justify_between()
+                .radius(4.0)
+                .fill(t.accent_down_bg)
+                .border(1.0, t.accent_down.alpha(0.5))
+                .child(
+                    text(format!(
+                        "Sluice v{} is available (current: v{CURRENT_VERSION})",
+                        rel.version
+                    ))
+                    .font(t.kit.ty.small_medium)
+                    .color(t.text_primary)
+                    .grow(1.0),
+                )
+                .child(
+                    row()
+                        .gap(6.0)
+                        .center_y()
+                        .child(
+                            Button::new("Download & Install")
+                                .variant(ButtonVariant::Contrast)
+                                .control_size(ControlSize::Small)
+                                .on_press(|state: &mut AppState| {
+                                    state.download_and_install_update();
+                                })
+                                .build(&t.kit)
+                                .key("banner-update-install"),
+                        )
+                        .child(
+                            Button::new("Release notes")
+                                .variant(ButtonVariant::Outline)
+                                .control_size(ControlSize::Small)
+                                .on_press(|state: &mut AppState| {
+                                    state.open_update_release_page();
+                                })
+                                .build(&t.kit)
+                                .key("banner-update-notes"),
+                        )
+                        .child(
+                            Button::new("Dismiss")
+                                .variant(ButtonVariant::Ghost)
+                                .control_size(ControlSize::Small)
+                                .on_press(|state: &mut AppState| {
+                                    state.update_banner_dismissed = true;
+                                })
+                                .build(&t.kit)
+                                .key("banner-update-dismiss"),
+                        ),
+                ),
+        ),
+        UpdateStatus::Downloading {
+            release,
+            downloaded,
+            total,
+        } => {
+            let msg = match total {
+                Some(tot) if *tot > 0 => {
+                    let pct = ((*downloaded as f64 / *tot as f64) * 100.0)
+                        .clamp(0.0, 100.0);
+                    format!(
+                        "Downloading Sluice v{}… {:.0}% ({} / {})",
+                        release.version,
+                        pct,
+                        format_bytes(*downloaded),
+                        format_bytes(*tot)
+                    )
+                }
+                _ => format!(
+                    "Downloading Sluice v{}… {}",
+                    release.version,
+                    format_bytes(*downloaded)
+                ),
+            };
+            Some(
+                row()
+                    .key("banner-update-downloading")
+                    .w_full()
+                    .px(12.0)
+                    .py(8.0)
+                    .gap(10.0)
+                    .center_y()
+                    .radius(4.0)
+                    .fill(t.accent_down_bg)
+                    .border(1.0, t.accent_down.alpha(0.45))
+                    .child(
+                        text(msg)
+                            .font(t.kit.ty.small_medium)
+                            .color(t.text_primary)
+                            .grow(1.0),
+                    ),
+            )
+        }
+        UpdateStatus::Launching { version } => Some(
+            row()
+                .key("banner-update-launched")
+                .w_full()
+                .px(12.0)
+                .py(8.0)
+                .gap(10.0)
+                .center_y()
+                .justify_between()
+                .radius(4.0)
+                .fill(t.accent_positive_bg)
+                .border(1.0, t.accent_positive.alpha(0.45))
+                .child(
+                    text(format!(
+                        "Verified Sluice v{version} installer launched — follow the setup prompt to complete the update."
+                    ))
+                    .font(t.kit.ty.small_medium)
+                    .color(t.text_primary)
+                    .grow(1.0),
+                )
+                .child(
+                    Button::new("Dismiss")
+                        .variant(ButtonVariant::Ghost)
+                        .control_size(ControlSize::Small)
+                        .on_press(|state: &mut AppState| {
+                            state.update_banner_dismissed = true;
+                        })
+                        .build(&t.kit)
+                        .key("banner-update-launched-dismiss"),
+                ),
+        ),
+        _ => None,
+    }
 }

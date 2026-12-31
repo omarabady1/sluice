@@ -7,7 +7,9 @@ use rune_kit::{
     Button, ButtonVariant, ControlSize, SegmentedControl, Switch, TextInput,
 };
 
-use crate::state::AppState;
+use crate::format::format_bytes;
+use crate::platform::updater::CURRENT_VERSION;
+use crate::state::{AppState, UpdateStatus};
 use crate::theme::NetTheme;
 
 /// Renders the scrollable two-column Signal Scope Settings page.
@@ -20,6 +22,7 @@ pub fn settings_page(s: &AppState, t: &NetTheme) -> El {
         .child(appearance_section(s, t))
         .child(startup_tray_section(s, t))
         .child(retention_section(s, t))
+        .child(updates_section(s, t))
         .child(service_section(s, t));
 
     t.kit.scroll_bar(
@@ -254,6 +257,156 @@ fn retention_section(s: &AppState, t: &NetTheme) -> El {
     settings_section(
         "Usage history retention",
         "SQLite stores daily rollups permanently. Fine-grained minute and hourly buckets expire after these windows.",
+        panel,
+        true,
+        t,
+    )
+}
+
+fn updates_section(s: &AppState, t: &NetTheme) -> El {
+    let (status_text, status_color) = match &s.update_status {
+        UpdateStatus::Idle => {
+            (format!("Current version: v{CURRENT_VERSION}"), t.text_muted)
+        }
+        UpdateStatus::Checking { .. } => {
+            ("Checking GitHub Releases…".to_string(), t.text_secondary)
+        }
+        UpdateStatus::UpToDate => (
+            format!("You're up to date (v{CURRENT_VERSION})"),
+            t.accent_positive,
+        ),
+        UpdateStatus::Available(rel) => (
+            format!(
+                "Sluice v{} is available (current: v{CURRENT_VERSION})",
+                rel.version
+            ),
+            t.accent_down,
+        ),
+        UpdateStatus::Downloading {
+            release,
+            downloaded,
+            total,
+        } => {
+            let progress = match total {
+                Some(tot) if *tot > 0 => {
+                    let pct = ((*downloaded as f64 / *tot as f64) * 100.0)
+                        .clamp(0.0, 100.0);
+                    format!(
+                        "Downloading v{}… {:.0}% ({} / {})",
+                        release.version,
+                        pct,
+                        format_bytes(*downloaded),
+                        format_bytes(*tot)
+                    )
+                }
+                _ => format!(
+                    "Downloading v{}… {}",
+                    release.version,
+                    format_bytes(*downloaded)
+                ),
+            };
+            (progress, t.accent_down)
+        }
+        UpdateStatus::Launching { version } => (
+            format!(
+                "Verified v{version} installer launched. Follow the prompt to finish updating."
+            ),
+            t.accent_positive,
+        ),
+        UpdateStatus::Error(msg) => {
+            (format!("Update check failed: {msg}"), t.accent_danger)
+        }
+    };
+
+    let busy = matches!(
+        s.update_status,
+        UpdateStatus::Checking { .. } | UpdateStatus::Downloading { .. }
+    );
+
+    let mut actions = row().gap(8.0).center_y();
+    if matches!(s.update_status, UpdateStatus::Available(_)) {
+        actions = actions
+            .child(
+                Button::new("Release notes")
+                    .variant(ButtonVariant::Ghost)
+                    .control_size(ControlSize::Regular)
+                    .on_press(|state: &mut AppState| {
+                        state.open_update_release_page();
+                    })
+                    .build(&t.kit)
+                    .key("update-release-notes-btn"),
+            )
+            .child(
+                Button::new("Download & Install")
+                    .variant(ButtonVariant::Contrast)
+                    .control_size(ControlSize::Regular)
+                    .on_press(|state: &mut AppState| {
+                        state.download_and_install_update();
+                    })
+                    .build(&t.kit)
+                    .key("update-install-btn"),
+            );
+    } else {
+        actions = actions.child(
+            Button::new(if busy {
+                "Checking…"
+            } else {
+                "Check for updates"
+            })
+            .variant(ButtonVariant::Outline)
+            .control_size(ControlSize::Regular)
+            .disabled(busy)
+            .on_press(|state: &mut AppState| state.check_for_updates_now())
+            .build(&t.kit)
+            .key("check-updates-btn"),
+        );
+    }
+
+    let check_row = row()
+        .w_full()
+        .gap(16.0)
+        .center_y()
+        .justify_between()
+        .child(
+            col()
+                .grow(1.0)
+                .min_w(0.0)
+                .gap(2.0)
+                .child(
+                    text("Application updates")
+                        .font(t.kit.ty.ui_medium)
+                        .color(t.text_primary)
+                        .single_line(),
+                )
+                .child(
+                    text(status_text)
+                        .font(t.kit.ty.small)
+                        .color(status_color)
+                        .wrap(),
+                ),
+        )
+        .child(actions);
+
+    let panel = settings_panel(t)
+        .child(setting_row(
+            "Check for updates automatically",
+            "Check GitHub Releases quietly when Sluice starts",
+            Switch::new(s.settings.check_for_updates)
+                .key("settings-auto-update")
+                .label("Check for updates automatically")
+                .hide_label()
+                .on_toggle(|state: &mut AppState| {
+                    let next = !state.settings.check_for_updates;
+                    state.set_check_for_updates(next);
+                })
+                .build(&t.kit),
+            t,
+        ))
+        .child(check_row);
+
+    settings_section(
+        "Updates",
+        "Verify and install newer Sluice releases directly from GitHub Releases with SHA-256 verification.",
         panel,
         true,
         t,

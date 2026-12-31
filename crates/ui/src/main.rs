@@ -264,4 +264,28 @@ mod tests {
         assert_eq!(saved.down_limit_bps, Some(1_048_576));
         assert!(saved.enabled);
     }
+
+    #[test]
+    fn settings_auto_update_toggle_and_check_button_work() {
+        let mut rt = demo_runtime(scene_settings);
+        assert!(rt.state.settings.check_for_updates);
+
+        let (tx, ty) =
+            rt.find("settings-auto-update").expect("auto-update switch");
+        rt.pointer_down(tx, ty);
+        rt.pointer_up(tx, ty);
+        rt.frame(1.0 / 60.0);
+        assert!(!rt.state.settings.check_for_updates);
+
+        let (bx, by) = rt
+            .find("check-updates-btn")
+            .expect("check-for-updates button");
+        rt.pointer_down(bx, by);
+        rt.pointer_up(bx, by);
+        rt.frame(1.0 / 60.0);
+        assert!(matches!(
+            rt.state.update_status,
+            crate::state::UpdateStatus::UpToDate
+        ));
+    }
 }

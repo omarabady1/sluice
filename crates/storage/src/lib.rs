@@ -794,6 +794,7 @@ mod tests {
             minimize_to_tray: false,
             show_taskbar_speed: false,
             taskbar_display_mode: TaskbarDisplayMode::DownloadAndUpload,
+            check_for_updates: false,
         };
         store.update_settings(&updated).expect("save settings");
         assert_eq!(store.get_settings().expect("reload"), updated);

@@ -246,6 +246,9 @@ pub struct Settings {
     /// Display mode for the embedded Windows taskbar speed readout.
     #[serde(default)]
     pub taskbar_display_mode: TaskbarDisplayMode,
+    /// Whether to check GitHub Releases for updates automatically on startup.
+    #[serde(default = "default_true")]
+    pub check_for_updates: bool,
 }
 
 fn default_minute_days() -> u32 {
@@ -267,6 +270,7 @@ impl Default for Settings {
             minimize_to_tray: true,
             show_taskbar_speed: true,
             taskbar_display_mode: TaskbarDisplayMode::DownloadOnly,
+            check_for_updates: true,
         }
     }
 }
@@ -538,6 +542,7 @@ mod tests {
         let parsed: Settings =
             serde_json::from_str(legacy).expect("parse legacy settings");
         assert!(parsed.show_taskbar_speed);
+        assert!(parsed.check_for_updates);
         assert_eq!(
             parsed.taskbar_display_mode,
             TaskbarDisplayMode::DownloadOnly

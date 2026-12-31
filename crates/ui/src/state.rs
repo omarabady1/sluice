@@ -27,6 +27,7 @@ use crate::platform::taskbar_widget::{
     TaskbarCommand, TaskbarWidgetHandle, TaskbarWidgetState,
 };
 use crate::platform::tray::{TrayCommand, TrayHandle};
+use crate::platform::updater::{self, ReleaseInfo, UpdateEvent};
 use crate::platform::{autostart, notify, single_instance};
 use crate::theme::NetTheme;
 
@@ -174,6 +175,27 @@ struct LiveRowsCache {
     indices: Vec<usize>,
 }
 
+/// State machine for the built-in GitHub Releases updater.
+#[derive(Debug, Clone, Default)]
+pub enum UpdateStatus {
+    #[default]
+    Idle,
+    Checking {
+        manual: bool,
+    },
+    UpToDate,
+    Available(ReleaseInfo),
+    Downloading {
+        release: ReleaseInfo,
+        downloaded: u64,
+        total: Option<u64>,
+    },
+    Launching {
+        version: String,
+    },
+    Error(String),
+}
+
 /// Root state for the Sluice Rune application.
 pub struct AppState {
     // Platform & IPC handles (None in headless/test mode)
@@ -195,11 +217,14 @@ pub struct AppState {
     pub alert_banner_message: Option<String>,
     pub open_select: Option<&'static str>,
 
-    // Settings
+    // Settings & updater
     pub settings: Settings,
     pub retention_minute_edit: TextEdit,
     pub retention_hour_edit: TextEdit,
     pub retention_saved_notice: Option<String>,
+    pub update_status: UpdateStatus,
+    pub update_banner_dismissed: bool,
+    auto_update_checked: bool,
 
     // Live page
     pub total_down_bps: u64,
@@ -302,6 +327,9 @@ impl AppState {
                 settings.retention_hour_days.to_string(),
             ),
             retention_saved_notice: None,
+            update_status: UpdateStatus::Idle,
+            update_banner_dismissed: false,
+            auto_update_checked: false,
             settings,
             total_down_bps: 0,
             total_up_bps: 0,
@@ -438,10 +466,15 @@ impl AppState {
                     TextEdit::new(settings.retention_minute_days.to_string());
                 self.retention_hour_edit =
                     TextEdit::new(settings.retention_hour_days.to_string());
+                let auto_check = settings.check_for_updates;
                 self.settings = settings;
                 self.chart_rev = self.chart_rev.wrapping_add(1);
                 self.apply_native_color_scheme(tx);
                 self.sync_shell_widgets();
+                if !self.demo_mode && !self.auto_update_checked && auto_check {
+                    self.auto_update_checked = true;
+                    self.start_update_check(false);
+                }
             }
             UiEvent::Usage { tag, report } => {
                 self.handle_usage_report(tag, report);
@@ -951,6 +984,121 @@ impl AppState {
         self.settings.taskbar_display_mode = mode;
         self.sync_shell_widgets();
         self.persist_settings();
+    }
+
+    /// Toggles automatic GitHub Releases update checks on startup.
+    pub fn set_check_for_updates(&mut self, enabled: bool) {
+        self.settings.check_for_updates = enabled;
+        self.persist_settings();
+    }
+
+    /// Triggers a manual check against GitHub Releases.
+    pub fn check_for_updates_now(&mut self) {
+        self.update_banner_dismissed = false;
+        if self.demo_mode {
+            self.update_status = UpdateStatus::UpToDate;
+            return;
+        }
+        self.start_update_check(true);
+    }
+
+    /// Downloads, verifies (SHA-256), and launches the available update installer.
+    pub fn download_and_install_update(&mut self) {
+        let release = match &self.update_status {
+            UpdateStatus::Available(rel) => rel.clone(),
+            _ => return,
+        };
+        if self.demo_mode {
+            self.update_status = UpdateStatus::Launching {
+                version: release.version,
+            };
+            return;
+        }
+        let Some(handle) = self.app_handle.clone() else {
+            return;
+        };
+        self.update_banner_dismissed = false;
+        self.update_status = UpdateStatus::Downloading {
+            release: release.clone(),
+            downloaded: 0,
+            total: None,
+        };
+        updater::download_and_launch(release, move |evt| {
+            handle.update(move |state, _| state.handle_update_event(evt));
+        });
+    }
+
+    /// Opens the GitHub Release page for the discovered update (or all releases).
+    pub fn open_update_release_page(&mut self) {
+        let url = match &self.update_status {
+            UpdateStatus::Available(rel)
+            | UpdateStatus::Downloading { release: rel, .. } => {
+                rel.html_url.as_str()
+            }
+            _ => updater::RELEASES_PAGE_URL,
+        };
+        if !self.demo_mode
+            && let Err(err) = updater::open_url(url)
+        {
+            self.error_message = Some(format!("Failed to open browser: {err}"));
+        }
+    }
+
+    fn start_update_check(&mut self, manual: bool) {
+        if matches!(
+            self.update_status,
+            UpdateStatus::Checking { .. } | UpdateStatus::Downloading { .. }
+        ) {
+            return;
+        }
+        let Some(handle) = self.app_handle.clone() else {
+            return;
+        };
+        self.update_status = UpdateStatus::Checking { manual };
+        updater::check_for_updates(manual, move |evt| {
+            handle.update(move |state, _| state.handle_update_event(evt));
+        });
+    }
+
+    fn handle_update_event(&mut self, event: UpdateEvent) {
+        match event {
+            UpdateEvent::UpToDate => {
+                if matches!(
+                    self.update_status,
+                    UpdateStatus::Checking { manual: true }
+                ) {
+                    self.update_status = UpdateStatus::UpToDate;
+                } else {
+                    self.update_status = UpdateStatus::Idle;
+                }
+            }
+            UpdateEvent::Available(rel) => {
+                self.update_banner_dismissed = false;
+                self.update_status = UpdateStatus::Available(rel);
+            }
+            UpdateEvent::DownloadProgress { downloaded, total } => {
+                if let UpdateStatus::Downloading { release, .. } =
+                    &self.update_status
+                {
+                    let release = release.clone();
+                    self.update_status = UpdateStatus::Downloading {
+                        release,
+                        downloaded,
+                        total,
+                    };
+                }
+            }
+            UpdateEvent::Launched { version } => {
+                self.update_status = UpdateStatus::Launching { version };
+            }
+            UpdateEvent::Failed { manual, message } => {
+                if manual {
+                    self.update_status = UpdateStatus::Error(message);
+                } else {
+                    self.update_status = UpdateStatus::Idle;
+                }
+            }
+        }
     }
 
     /// Validates and saves usage history retention windows.

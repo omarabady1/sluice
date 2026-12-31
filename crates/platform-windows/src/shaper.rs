@@ -139,7 +139,7 @@ impl ShaperController {
         let cap_refresh = self.refresh_tx.clone();
 
         let capture_thread = thread::Builder::new()
-            .name("nm-shaper-capture".to_string())
+            .name("sluice-shaper-capture".to_string())
             .spawn(move || {
                 capture_loop(
                     cap_handle,
@@ -155,7 +155,7 @@ impl ShaperController {
         let sched_handle = Arc::clone(&handle);
         let sched_queue = Arc::clone(&queue);
         let sched_thread = thread::Builder::new()
-            .name("nm-shaper-sched".to_string())
+            .name("sluice-shaper-sched".to_string())
             .spawn(move || scheduler_loop(sched_handle, sched_queue))
             .map_err(|err| PlatformError::WinDivertOpen(err.to_string()))?;
 

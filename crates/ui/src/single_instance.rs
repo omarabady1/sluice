@@ -11,7 +11,7 @@ use windows::core::PCWSTR;
 
 use crate::tray::{TRAY_WINDOW_CLASS, WM_APP_SHOW_WINDOW};
 
-const MUTEX_NAME: &str = r"Local\NetMonitor.UI.SingleInstance";
+const MUTEX_NAME: &str = r"Local\Sluice.UI.SingleInstance";
 
 /// RAII handle holding the single-instance mutex for the process lifetime.
 pub struct SingleInstanceGuard {
@@ -47,9 +47,9 @@ impl Drop for SingleInstanceGuard {
     }
 }
 
-/// Brings the visible `NetMonitor` Slint window to the foreground if found.
+/// Brings the visible `Sluice` Slint window to the foreground if found.
 pub fn focus_main_window() {
-    let title = to_wide_nul("NetMonitor");
+    let title = to_wide_nul("Sluice");
     if let Ok(hwnd) = unsafe { FindWindowW(None, PCWSTR(title.as_ptr())) }
         && !hwnd.is_invalid()
     {

@@ -22,10 +22,10 @@ use crate::rules_file::RulesWatcher;
 use crate::state::{ServiceState, unix_now_ms};
 
 /// Default SQLite database path.
-pub const DEFAULT_DB_PATH: &str = r"C:\ProgramData\NetMonitor\netmonitor.db";
+pub const DEFAULT_DB_PATH: &str = r"C:\ProgramData\Sluice\sluice.db";
 
 /// Default rotating log directory for Windows Service mode.
-pub const DEFAULT_LOG_DIR: &str = r"C:\ProgramData\NetMonitor\logs";
+pub const DEFAULT_LOG_DIR: &str = r"C:\ProgramData\Sluice\logs";
 
 const TOP_APPS_LIMIT: usize = 15;
 const TICK_INTERVAL: Duration = Duration::from_secs(1);
@@ -33,7 +33,7 @@ const USAGE_FLUSH_INTERVAL: Duration = Duration::from_secs(15);
 const MAINTENANCE_INTERVAL: Duration = Duration::from_secs(3600);
 const MS_PER_MINUTE: u64 = 60_000;
 
-/// Configuration for running the NetMonitor service runtime.
+/// Configuration for running the Sluice service runtime.
 pub struct RuntimeConfig {
     /// Path to the SQLite database file.
     pub db_path: PathBuf,
@@ -176,7 +176,7 @@ pub async fn run(
     usage_acc.flush(state.storage());
     let _ = ipc_stop_tx.send(true);
     let _ = ipc_task.await;
-    info!("NetMonitor runtime stopped cleanly");
+    info!("Sluice runtime stopped cleanly");
     Ok(())
 }
 
@@ -279,7 +279,7 @@ fn render_snapshot(
 
     writeln!(
         out,
-        "NetMonitor [Shaper: {}] | Down: {:>11} | Up: {:>11}",
+        "Sluice [Shaper: {}] | Down: {:>11} | Up: {:>11}",
         shaper_label,
         format_speed(snapshot.total_down_bps),
         format_speed(snapshot.total_up_bps),

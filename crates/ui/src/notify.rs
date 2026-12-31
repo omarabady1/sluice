@@ -11,8 +11,8 @@ use windows::Win32::System::Registry::{
 };
 use windows::core::{HSTRING, PCWSTR};
 
-const APP_USER_MODEL_ID: &str = "NetMonitor.App";
-const REG_SUBKEY: &str = r"Software\Classes\AppUserModelId\NetMonitor.App";
+const APP_USER_MODEL_ID: &str = "Sluice.App";
+const REG_SUBKEY: &str = r"Software\Classes\AppUserModelId\Sluice.App";
 
 static REGISTER_AUMID: Once = Once::new();
 
@@ -20,7 +20,7 @@ static REGISTER_AUMID: Once = Once::new();
 /// thread so the Slint UI event loop is never blocked.
 pub fn show_toast(title: String, body: String) {
     let _ = std::thread::Builder::new()
-        .name("nm-toast".to_string())
+        .name("sluice-toast".to_string())
         .spawn(move || {
             if let Err(err) = show_toast_blocking(&title, &body) {
                 warn!(error = %err, "failed to display Windows toast notification");
@@ -51,7 +51,7 @@ fn show_toast_blocking(title: &str, body: &str) -> windows::core::Result<()> {
 fn register_aumid_in_hkcu() {
     let subkey_wide = to_wide_nul(REG_SUBKEY);
     let value_name = to_wide_nul("DisplayName");
-    let display_name = to_wide_nul("NetMonitor");
+    let display_name = to_wide_nul("Sluice");
     let display_bytes: &[u8] = unsafe {
         std::slice::from_raw_parts(
             display_name.as_ptr().cast::<u8>(),

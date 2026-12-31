@@ -13,7 +13,7 @@ use windows::core::PCWSTR;
 use crate::error::PlatformError;
 
 /// SDDL granting Full Control to SYSTEM and Built-in Administrators, and
-/// Read/Write access to Authenticated Users so the non-admin UI and `nmctl`
+/// Read/Write access to Authenticated Users so the non-admin UI and `sluicectl`
 /// can connect.
 pub const PIPE_SDDL: &str = "D:(A;;GA;;;SY)(A;;GA;;;BA)(A;;GRGW;;;AU)";
 

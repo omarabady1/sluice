@@ -32,7 +32,7 @@ pub(crate) fn spawn(
             .map_err(map_open_error)?;
 
     let join = thread::Builder::new()
-        .name("nm-packet-counter".to_string())
+        .name("sluice-packet-counter".to_string())
         .spawn(move || run_loop(handle, flow_table, counters, refresh_tx))
         .map_err(|err| PlatformError::WinDivertOpen(err.to_string()))?;
 

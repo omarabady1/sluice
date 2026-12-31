@@ -1,4 +1,4 @@
-//! Shared domain types and IPC protocol definitions for NetMonitor.
+//! Shared domain types and IPC protocol definitions for Sluice.
 
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -6,8 +6,8 @@ use ts_rs::TS;
 /// Current named-pipe IPC protocol version.
 pub const PROTOCOL_VERSION: u32 = 1;
 
-/// Windows named-pipe endpoint exposed by `netmonitor-service`.
-pub const PIPE_NAME: &str = r"\\.\pipe\netmonitor";
+/// Windows named-pipe endpoint exposed by `sluice-service`.
+pub const PIPE_NAME: &str = r"\\.\pipe\sluice";
 
 /// Maximum JSON IPC frame payload length in bytes (4 MiB).
 pub const MAX_IPC_FRAME_LEN: usize = 4 * 1024 * 1024;
@@ -395,7 +395,7 @@ pub enum ClientMessage {
     },
 }
 
-/// Request operations accepted by `netmonitor-service`.
+/// Request operations accepted by `sluice-service`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(tag = "op", content = "args")]
 pub enum RequestPayload {

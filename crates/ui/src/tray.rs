@@ -27,7 +27,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
 use windows::core::PCWSTR;
 
 /// Hidden Win32 window class used by the tray thread and single-instance check.
-pub const TRAY_WINDOW_CLASS: &str = "NetMonitorTrayWindow";
+pub const TRAY_WINDOW_CLASS: &str = "SluiceTrayWindow";
 
 /// Custom message sent by a secondary instance to restore the main UI window.
 pub const WM_APP_SHOW_WINDOW: u32 = WM_APP + 2;
@@ -43,7 +43,7 @@ const MENU_QUIT: usize = 1003;
 /// User actions emitted from the system tray into the Slint event loop.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TrayCommand {
-    /// Show and focus the main NetMonitor window.
+    /// Show and focus the main Sluice window.
     ShowWindow,
     /// Toggle global shaping pause state.
     TogglePause,
@@ -78,14 +78,14 @@ impl TrayHandle {
         on_command: impl Fn(TrayCommand) + Send + Sync + 'static,
     ) -> Self {
         let shared = Arc::new(Mutex::new(TraySharedState {
-            tooltip: "NetMonitor — Connecting...".to_string(),
+            tooltip: "Sluice — Connecting...".to_string(),
             paused: false,
             connected: false,
             hwnd_raw: 0,
         }));
         let thread_shared = Arc::clone(&shared);
         let _ = std::thread::Builder::new()
-            .name("nm-tray".to_string())
+            .name("sluice-tray".to_string())
             .spawn(move || {
                 run_tray_thread(thread_shared, Box::new(on_command));
             });
@@ -292,13 +292,13 @@ fn show_context_menu(hwnd: HWND, data: &WindowUserData) {
         (g.paused, g.connected)
     };
 
-    let open_label = to_wide_nul("Open NetMonitor");
+    let open_label = to_wide_nul("Open Sluice");
     let pause_label = to_wide_nul(if paused {
         "Resume all limits"
     } else {
         "Pause all limits"
     });
-    let quit_label = to_wide_nul("Quit NetMonitor");
+    let quit_label = to_wide_nul("Quit Sluice");
 
     let pause_flags = if !connected {
         MF_STRING | MF_GRAYED

@@ -1,4 +1,4 @@
-//! NetMonitor service executable supporting Windows SCM and console modes.
+//! Sluice service executable supporting Windows SCM and console modes.
 
 mod ipc;
 mod rules_file;
@@ -19,7 +19,7 @@ use tokio::sync::watch;
 use tracing_subscriber::EnvFilter;
 
 #[derive(Parser)]
-#[command(name = "netmonitor-service", about = "NetMonitor background service")]
+#[command(name = "sluice-service", about = "Sluice background service")]
 struct Cli {
     #[command(subcommand)]
     command: Commands,
@@ -44,9 +44,9 @@ enum Commands {
     },
     /// Runs as a Windows Service under the Service Control Manager.
     Service,
-    /// Installs and starts the NetMonitor Windows Service (Admin required).
+    /// Installs and starts the Sluice Windows Service (Admin required).
     Install,
-    /// Stops and removes the NetMonitor Windows Service (Admin required).
+    /// Stops and removes the Sluice Windows Service (Admin required).
     Uninstall,
 }
 

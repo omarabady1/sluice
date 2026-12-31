@@ -1,4 +1,4 @@
-//! Command-line control client for the NetMonitor background service.
+//! Command-line control client for the Sluice background service.
 
 use std::io::{self, Write};
 use std::process::ExitCode;
@@ -19,7 +19,7 @@ use tokio_util::codec::{Framed, LengthDelimitedCodec};
 const TOP_APPS_LIMIT: usize = 15;
 
 #[derive(Parser)]
-#[command(name = "nmctl", about = "Control the NetMonitor background service")]
+#[command(name = "sluicectl", about = "Control the Sluice background service")]
 struct Cli {
     /// Override the named-pipe path.
     #[arg(long, default_value = PIPE_NAME)]
@@ -94,9 +94,9 @@ impl IpcClient {
     async fn connect(pipe_name: &str) -> Result<Self> {
         let pipe = ClientOptions::new().open(pipe_name).with_context(|| {
             format!(
-                "could not connect to NetMonitor service at {pipe_name}. \
-                 Start it with `netmonitor-service install` or \
-                 `netmonitor-service console`"
+                "could not connect to Sluice service at {pipe_name}. \
+                 Start it with `sluice-service install` or \
+                 `sluice-service console`"
             )
         })?;
         let codec = LengthDelimitedCodec::builder()
@@ -228,7 +228,7 @@ async fn cmd_status(client: &mut IpcClient) -> Result<()> {
     };
 
     println!(
-        "NetMonitor Service v{} (protocol v{})",
+        "Sluice Service v{} (protocol v{})",
         status.version, status.protocol_version
     );
     println!(
@@ -453,7 +453,7 @@ fn render_snapshot(snapshot: &Snapshot, plain: bool) -> Result<()> {
     }
     writeln!(
         out,
-        "NetMonitor (live) | Down: {:>11} | Up: {:>11}",
+        "Sluice (live) | Down: {:>11} | Up: {:>11}",
         format_speed(snapshot.total_down_bps),
         format_speed(snapshot.total_up_bps),
     )?;

@@ -6,7 +6,7 @@ license.workspace = true
 build = "build.rs"
 
 [[bin]]
-name = "netmonitor"
+name = "sluice"
 path = "src/main.rs"
 
 [dependencies]

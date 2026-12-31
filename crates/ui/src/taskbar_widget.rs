@@ -54,7 +54,7 @@ use windows::core::PCWSTR;
 use crate::bubble::{self, Line, Style};
 use crate::dock::{self, Dock, DockState};
 
-const WIDGET_CLASS: &str = "NetMonitorTaskbarSpeed";
+const WIDGET_CLASS: &str = "SluiceTaskbarSpeed";
 const WM_APP_REFRESH: u32 = WM_APP + 10;
 // The pointer comes and goes, and the dock hides, slides and resizes, without
 // telling the meter, so it looks for itself.
@@ -77,7 +77,7 @@ const LIGHT_COLOR_KEY: u32 = 0x00D3_D2D2; // RGB(210, 210, 211)
 pub enum TaskbarCommand {
     /// The pointer came to rest on the meter: refresh its hover text.
     Hovered,
-    /// Open and focus the NetMonitor main window.
+    /// Open and focus the Sluice main window.
     ShowWindow,
     /// Toggle between Download-only and Download+Upload display modes.
     ToggleMode,
@@ -85,7 +85,7 @@ pub enum TaskbarCommand {
     TogglePause,
     /// Hide the taskbar speed meter and persist the preference.
     HideWidget,
-    /// Quit the NetMonitor desktop app completely.
+    /// Quit the Sluice desktop app completely.
     Quit,
 }
 
@@ -213,7 +213,7 @@ impl TaskbarWidgetHandle {
         }));
         let thread_shared = Arc::clone(&shared);
         let _ = std::thread::Builder::new()
-            .name("nm-taskbar-meter".to_string())
+            .name("sluice-taskbar-meter".to_string())
             .spawn(move || {
                 run_widget_thread(thread_shared, Arc::new(on_command));
             });
@@ -1117,7 +1117,7 @@ fn show_context_menu(hwnd: HWND, data: &WidgetUserData) {
         .state
         .clone();
 
-    let open_label = to_wide_nul("Open NetMonitor");
+    let open_label = to_wide_nul("Open Sluice");
     let mode_label = to_wide_nul(match state.mode {
         TaskbarDisplayMode::DownloadOnly => "Show Download && Upload",
         TaskbarDisplayMode::DownloadAndUpload => "Show Download only",
@@ -1128,7 +1128,7 @@ fn show_context_menu(hwnd: HWND, data: &WidgetUserData) {
         "Pause all limits"
     });
     let hide_label = to_wide_nul("Hide speed meter");
-    let quit_label = to_wide_nul("Quit NetMonitor");
+    let quit_label = to_wide_nul("Quit Sluice");
 
     let pause_flags = if !state.connected {
         MF_STRING | MF_GRAYED

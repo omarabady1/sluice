@@ -1,4 +1,4 @@
-//! SQLite persistence layer for NetMonitor rules, settings, usage, and alerts.
+//! SQLite persistence layer for Sluice rules, settings, usage, and alerts.
 
 pub mod error;
 mod migrations;
@@ -34,7 +34,7 @@ const KEY_GLOBAL_LIMIT: &str = "global_limit";
 const KEY_PAUSED: &str = "paused";
 const KEY_SETTINGS: &str = "app_settings";
 
-/// Thread-safe SQLite repository backing the NetMonitor service.
+/// Thread-safe SQLite repository backing the Sluice service.
 pub struct Storage {
     conn: Mutex<Connection>,
 }

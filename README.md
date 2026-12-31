@@ -1,6 +1,6 @@
-# NetMonitor
+# Sluice
 
-Real-time per-application network traffic monitor and bandwidth limiter for Windows 10/11, written in 100% native Rust (no Electron, no WebView2).
+Real-time per-application network traffic monitor, bandwidth shaper, and blocker for Windows 10/11, written in 100% native Rust (no Electron, no WebView2).
 
 ## Features
 
@@ -11,15 +11,15 @@ Real-time per-application network traffic monitor and bandwidth limiter for Wind
 - **RustyFiles dock support:** When the [RustyFiles](https://github.com/gelenmedya/rustyfiles) dock replaces the taskbar, the speed meter moves to a matching pill beside the dock's tray and clock, hides with the dock, and returns to the taskbar when the dock is off. (Bottom dock on the primary monitor.)
 - **Historical usage analytics:** Batched SQLite persistence (WAL mode) with real-time per-minute, per-hour, and per-day rollups, interactive stacked bar charts (`1 Hour`, `24 Hours`, `7 Days`, `30 Days`), top-consumer breakdown, click-to-filter per app, and configurable retention (default: 7 days minute, 90 days hourly, daily kept forever).
 - **Usage alerts & native notifications:** Configure Daily, Weekly (Mon–Sun UTC), or Monthly byte thresholds globally or per app. Alerts are evaluated by the background service, deduplicated once per period, and delivered as native Windows 10/11 toast notifications.
-- **System tray, autostart & CLI:** Lightweight Slint Fluent UI with Dark/Light/System theme, Bytes/s or Bits/s display, minimize-to-tray, single-instance focus, `--minimized` sign-in autostart, and a non-admin `nmctl` CLI.
+- **System tray, autostart & CLI:** Lightweight Slint Fluent UI with Dark/Light/System theme, Bytes/s or Bits/s display, minimize-to-tray, single-instance focus, `--minimized` sign-in autostart, and a non-admin `sluicectl` CLI.
 
 ## Architecture
 
-NetMonitor splits privileged packet capture from the desktop UI:
+Sluice splits privileged packet capture from the desktop UI:
 
-- **`netmonitor-service.exe`** (`LocalSystem` Windows Service) — runs WinDivert capture/shaping, SQLite persistence (`C:\ProgramData\NetMonitor\netmonitor.db`), daily rotating logs (`C:\ProgramData\NetMonitor\logs`), and a length-prefixed JSON named-pipe IPC server (`\\.\pipe\netmonitor`).
-- **`netmonitor.exe`** (non-admin desktop UI) — native Rust/Slint Fluent desktop app with `tiny-skia` charts, Win32 system tray, Win32 embedded taskbar speed meter, and WinRT toast notifications.
-- **`nmctl.exe`** (non-admin CLI) — command-line client for scripting and quick inspection/rules over the same named pipe.
+- **`sluice-service.exe`** (`LocalSystem` Windows Service) — runs WinDivert capture/shaping, SQLite persistence (`C:\ProgramData\Sluice\sluice.db`), daily rotating logs (`C:\ProgramData\Sluice\logs`), and a length-prefixed JSON named-pipe IPC server (`\\.\pipe\sluice`).
+- **`sluice.exe`** (non-admin desktop UI) — native Rust/Slint Fluent desktop app with `tiny-skia` charts, Win32 system tray, Win32 embedded taskbar speed meter, and WinRT toast notifications.
+- **`sluicectl.exe`** (non-admin CLI) — command-line client for scripting and quick inspection/rules over the same named pipe.
 
 ### Workspace Crates
 
@@ -30,19 +30,19 @@ NetMonitor splits privileged packet capture from the desktop UI:
 | `crates/platform-windows` | WinDivert FFI wrapper, flow listener, packet counter, on-demand shaper controller, IP Helper & Win32 process resolver, pipe SDDL |
 | `crates/storage` | Bundled SQLite repository (`rusqlite` + migrations), atomic minute/hour/day rollups, retention pruning, and alert evaluation |
 | `crates/service` | Elevated Windows Service (`install`/`uninstall`/`service`/`console`) and async IPC server |
-| `crates/nmctl` | Command-line control client (`status`, `limit`, `block`, `global`, `pause`, `watch`, etc.) |
+| `crates/sluicectl` | Command-line control client (`status`, `limit`, `block`, `global`, `pause`, `watch`, etc.) |
 | `crates/ui` | Native Slint Fluent desktop UI, `tiny-skia` charts, Win32 tray, embedded ClearType taskbar speed widget, and WinRT toasts |
 
 ## Installation
 
 ### Windows Installer (Recommended)
 
-Run `NetMonitor-Setup-0.2.0-x64.exe` from the release artifacts (built into `dist/`):
+Run `Sluice-Setup-0.2.0-x64.exe` from the release artifacts (built into `dist/`):
 
-1. Installs `netmonitor.exe`, `netmonitor-service.exe`, `nmctl.exe`, and unmodified WinDivert 2.2.2-A binaries to `C:\Program Files\NetMonitor`.
-2. Installs and starts the `NetMonitor` Windows Service (`LocalSystem`, auto-start on boot).
+1. Installs `sluice.exe`, `sluice-service.exe`, `sluicectl.exe`, and unmodified WinDivert 2.2.2-A binaries to `C:\Program Files\Sluice`.
+2. Installs and starts the `Sluice` Windows Service (`LocalSystem`, auto-start on boot).
 3. Creates Start Menu shortcuts (and optional Desktop shortcut / Windows sign-in autostart).
-4. Uninstalling cleanly stops the UI, stops and removes the `NetMonitor` service (releasing `WinDivert64.sys`), and removes the installed files.
+4. Uninstalling cleanly stops the UI, stops and removes the `Sluice` service (releasing `WinDivert64.sys`), and removes the installed files.
 
 > **Note:** Because the installer is unsigned, Windows SmartScreen may show a "Windows protected your PC" prompt. Click **More info → Run anyway** if you built or verified the installer yourself.
 
@@ -51,31 +51,31 @@ Run `NetMonitor-Setup-0.2.0-x64.exe` from the release artifacts (built into `dis
 In an **Administrator** PowerShell inside the release folder:
 
 ```powershell
-.\netmonitor-service.exe install
-.\netmonitor.exe
+.\sluice-service.exe install
+.\sluice.exe
 ```
 
 To remove the service later:
 
 ```powershell
-.\netmonitor-service.exe uninstall
+.\sluice-service.exe uninstall
 ```
 
-## CLI (`nmctl`) Examples
+## CLI (`sluicectl`) Examples
 
-Once `netmonitor-service` is running, any non-admin terminal can run `nmctl.exe`:
+Once `sluice-service` is running, any non-admin terminal can run `sluicectl.exe`:
 
 ```powershell
-nmctl status
-nmctl limit "C:\Windows\System32\curl.exe" --down 1MB --up 256KB
-nmctl block "C:\Path\To\App.exe"
-nmctl unblock "C:\Path\To\App.exe"
-nmctl remove "C:\Path\To\App.exe"
-nmctl global --down 10MB --up 2MB
-nmctl global --clear
-nmctl pause
-nmctl resume
-nmctl watch
+sluicectl status
+sluicectl limit "C:\Windows\System32\curl.exe" --down 1MB --up 256KB
+sluicectl block "C:\Path\To\App.exe"
+sluicectl unblock "C:\Path\To\App.exe"
+sluicectl remove "C:\Path\To\App.exe"
+sluicectl global --down 10MB --up 2MB
+sluicectl global --clear
+sluicectl pause
+sluicectl resume
+sluicectl watch
 ```
 
 ## Building from Source
@@ -104,8 +104,8 @@ cargo build --workspace
 ```
 
 Outputs into `dist/`:
-- `NetMonitor-Setup-0.2.0-x64.exe` — Windows x64 installer
-- `NetMonitor-0.2.0-x64-portable.zip` — portable archive with all binaries and licenses
+- `Sluice-Setup-0.2.0-x64.exe` — Windows x64 installer
+- `Sluice-0.2.0-x64-portable.zip` — portable archive with all binaries and licenses
 
 ## Known Limitations
 

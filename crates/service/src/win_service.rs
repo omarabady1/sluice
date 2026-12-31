@@ -25,8 +25,8 @@ use windows_service::service_manager::{ServiceManager, ServiceManagerAccess};
 use crate::runtime::{self, DEFAULT_LOG_DIR, RuntimeConfig};
 
 /// Registered Windows service name.
-pub const SERVICE_NAME: &str = "NetMonitor";
-const SERVICE_DISPLAY_NAME: &str = "NetMonitor Bandwidth Service";
+pub const SERVICE_NAME: &str = "Sluice";
+const SERVICE_DISPLAY_NAME: &str = "Sluice Bandwidth Service";
 const SERVICE_DESCRIPTION: &str =
     "Monitors per-application network speeds and enforces bandwidth limits.";
 
@@ -38,7 +38,7 @@ pub fn run_as_service() -> Result<()> {
         .context("failed to start Windows service dispatcher")
 }
 
-/// Registers, configures recovery for, and starts the NetMonitor service.
+/// Registers, configures recovery for, and starts the Sluice service.
 pub fn install_service() -> Result<()> {
     let manager = ServiceManager::local_computer(
         None::<&str>,
@@ -77,9 +77,7 @@ pub fn install_service() -> Result<()> {
                         | ServiceAccess::START
                         | ServiceAccess::QUERY_STATUS,
                 )
-                .context(
-                    "failed to create or open existing NetMonitor service",
-                )?;
+                .context("failed to create or open existing Sluice service")?;
             svc.change_config(&info)
                 .context("failed to update existing service configuration")?;
             svc
@@ -115,13 +113,13 @@ pub fn install_service() -> Result<()> {
     if status.current_state != ServiceState::Running {
         service
             .start(&[] as &[&str])
-            .context("failed to start NetMonitor service")?;
+            .context("failed to start Sluice service")?;
     }
-    println!("NetMonitor service installed and started.");
+    println!("Sluice service installed and started.");
     Ok(())
 }
 
-/// Stops (if running) and deletes the NetMonitor Windows service.
+/// Stops (if running) and deletes the Sluice Windows service.
 pub fn uninstall_service() -> Result<()> {
     let manager = ServiceManager::local_computer(
         None::<&str>,
@@ -136,11 +134,11 @@ pub fn uninstall_service() -> Result<()> {
                 | ServiceAccess::QUERY_STATUS
                 | ServiceAccess::DELETE,
         )
-        .context("failed to open NetMonitor service for removal")?;
+        .context("failed to open Sluice service for removal")?;
 
     let status = service
         .query_status()
-        .context("failed to query NetMonitor service status")?;
+        .context("failed to query Sluice service status")?;
     if status.current_state != ServiceState::Stopped {
         let _ = service.stop();
         let deadline = Instant::now() + Duration::from_secs(10);
@@ -156,15 +154,15 @@ pub fn uninstall_service() -> Result<()> {
 
     service
         .delete()
-        .context("failed to mark NetMonitor service for deletion")?;
-    println!("NetMonitor service stopped and uninstalled.");
+        .context("failed to mark Sluice service for deletion")?;
+    println!("Sluice service stopped and uninstalled.");
     Ok(())
 }
 
 fn service_main(_args: Vec<OsString>) {
     let _log_guard = init_file_logging();
     if let Err(err) = run_service_inner() {
-        error!(error = %err, "NetMonitor Windows service failed");
+        error!(error = %err, "Sluice Windows service failed");
     }
 }
 
@@ -192,7 +190,7 @@ fn run_service_inner() -> Result<()> {
         .context("failed to build Tokio runtime")?;
 
     set_status(&status_handle, ServiceState::Running, 0)?;
-    info!("NetMonitor Windows service running");
+    info!("Sluice Windows service running");
 
     let result =
         rt.block_on(runtime::run(RuntimeConfig::for_service(), shutdown_rx));
@@ -230,7 +228,7 @@ fn init_file_logging() -> Option<tracing_appender::non_blocking::WorkerGuard> {
         return None;
     }
     let file_appender =
-        tracing_appender::rolling::daily(DEFAULT_LOG_DIR, "netmonitor.log");
+        tracing_appender::rolling::daily(DEFAULT_LOG_DIR, "sluice.log");
     let (non_blocking, guard) = tracing_appender::non_blocking(file_appender);
     let filter = EnvFilter::try_from_default_env()
         .unwrap_or_else(|_| EnvFilter::new("info"));

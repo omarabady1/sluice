@@ -26,7 +26,7 @@ pub(crate) fn spawn(
         .map_err(map_open_error)?;
 
     let join = thread::Builder::new()
-        .name("nm-flow-listener".to_string())
+        .name("sluice-flow-listener".to_string())
         .spawn(move || run_loop(handle, flow_table))
         .map_err(|err| PlatformError::WinDivertOpen(err.to_string()))?;
 

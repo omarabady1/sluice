@@ -113,7 +113,7 @@ fn spawn_refresher(
     stop: Arc<AtomicBool>,
 ) -> Result<thread::JoinHandle<()>, PlatformError> {
     thread::Builder::new()
-        .name("nm-flow-refresher".to_string())
+        .name("sluice-flow-refresher".to_string())
         .spawn(move || {
             let mut last_refresh = Instant::now() - REFRESH_MIN_INTERVAL;
             while rx.recv().is_ok() {
@@ -136,7 +136,7 @@ fn spawn_reaper(
     stop: Arc<AtomicBool>,
 ) -> Result<thread::JoinHandle<()>, PlatformError> {
     thread::Builder::new()
-        .name("nm-flow-reaper".to_string())
+        .name("sluice-flow-reaper".to_string())
         .spawn(move || {
             while !stop.load(Ordering::Relaxed) {
                 thread::sleep(REAPER_INTERVAL);

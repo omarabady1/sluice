@@ -1,6 +1,6 @@
 #![windows_subsystem = "windows"]
 
-//! Native Windows 11 Fluent desktop UI for NetMonitor built with Slint.
+//! Native Windows 11 Fluent desktop UI for Sluice built with Slint.
 
 mod autostart;
 mod bubble;

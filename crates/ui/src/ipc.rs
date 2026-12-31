@@ -68,7 +68,7 @@ impl IpcClient {
     pub fn start(on_event: impl Fn(UiEvent) + Send + Sync + 'static) -> Self {
         let (cmd_tx, cmd_rx) = mpsc::unbounded_channel();
         let _ = std::thread::Builder::new()
-            .name("nm-ui-ipc".to_string())
+            .name("sluice-ui-ipc".to_string())
             .spawn(move || {
                 let rt = tokio::runtime::Builder::new_current_thread()
                     .enable_all()
@@ -79,7 +79,7 @@ impl IpcClient {
         Self { cmd_tx }
     }
 
-    /// Queues an IPC request to be sent to `netmonitor-service`.
+    /// Queues an IPC request to be sent to `sluice-service`.
     pub fn send(&self, payload: RequestPayload) {
         let _ = self.cmd_tx.send(Outgoing {
             payload,
@@ -107,7 +107,7 @@ async fn supervisor(
             Ok(framed) => {
                 backoff_ms = 500;
                 on_event(UiEvent::Connected(true));
-                info!("Connected to NetMonitor service over named pipe");
+                info!("Connected to Sluice service over named pipe");
 
                 if let Err(err) =
                     run_session(framed, &mut cmd_rx, &on_event).await
@@ -116,7 +116,7 @@ async fn supervisor(
                 }
 
                 on_event(UiEvent::Connected(false));
-                warn!("Disconnected from NetMonitor service; reconnecting...");
+                warn!("Disconnected from Sluice service; reconnecting...");
             }
             Err(err) => {
                 debug!(error = %err, backoff_ms, "service pipe unavailable");
@@ -131,7 +131,7 @@ async fn supervisor(
                     break;
                 }
                 on_event(UiEvent::Error(
-                    "NetMonitor service is not connected".to_string(),
+                    "Sluice service is not connected".to_string(),
                 ));
             }
         }

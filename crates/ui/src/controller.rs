@@ -700,11 +700,11 @@ impl UiController {
             .map_or((0, 0), |s| (s.total_down_bps, s.total_up_bps));
 
         let tooltip = if !self.connected {
-            "NetMonitor (Service disconnected)".to_string()
+            "Sluice (Service disconnected)".to_string()
         } else {
             let suffix = if self.paused { " [Paused]" } else { "" };
             format!(
-                "NetMonitor{suffix}\n↓ {}  ↑ {}",
+                "Sluice{suffix}\n↓ {}  ↑ {}",
                 format_speed(down, unit),
                 format_speed(up, unit),
             )
@@ -724,7 +724,7 @@ impl UiController {
 
     fn today_usage_text(&self) -> String {
         if !self.connected {
-            return "NetMonitor service is not connected".to_string();
+            return "Sluice service is not connected".to_string();
         }
         match self.today_usage {
             Some((down, up)) => format!(
@@ -1280,7 +1280,7 @@ impl UiController {
         let used_text = format_bytes(evt.used_bytes);
         let thresh_text = format_bytes(evt.threshold_bytes);
 
-        let title = format!("NetMonitor alert: {}", evt.display_name);
+        let title = format!("Sluice alert: {}", evt.display_name);
         let body = format!(
             "{period_label} usage reached {used_text} (limit: {thresh_text})"
         );

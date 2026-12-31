@@ -1,16 +1,16 @@
-; NetMonitor Windows Installer Script (Inno Setup 6)
+; Sluice Windows Installer Script (Inno Setup 6)
 ; Builds an unsigned per-machine x64 installer that installs the elevated
-; NetMonitor Windows Service, WinDivert driver files, nmctl CLI, and native
+; Sluice Windows Service, WinDivert driver files, sluicectl CLI, and native
 ; Slint desktop UI.
 
 #ifndef AppVersion
   #define AppVersion "0.2.0"
 #endif
 
-#define AppName "NetMonitor"
+#define AppName "Sluice"
 #define AppPublisher "Omar Abady"
-#define AppExeName "netmonitor.exe"
-#define ServiceExeName "netmonitor-service.exe"
+#define AppExeName "sluice.exe"
+#define ServiceExeName "sluice-service.exe"
 
 [Setup]
 AppId={{8E2D7A4F-6F3E-4C4B-9D8A-4B8F7A61C9E2}
@@ -23,7 +23,7 @@ DefaultGroupName={#AppName}
 AllowNoIcons=yes
 LicenseFile=..\LICENSE
 OutputDir=..\dist
-OutputBaseFilename=NetMonitor-Setup-{#AppVersion}-x64
+OutputBaseFilename=Sluice-Setup-{#AppVersion}-x64
 SetupIconFile=..\crates\ui\assets\icon.ico
 UninstallDisplayIcon={app}\{#AppExeName}
 Compression=lzma2/ultra64
@@ -42,12 +42,12 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
-Name: "autostart"; Description: "Launch NetMonitor minimized in the system tray at Windows sign-in"; GroupDescription: "Startup options:"
+Name: "autostart"; Description: "Launch Sluice minimized in the system tray at Windows sign-in"; GroupDescription: "Startup options:"
 
 [Files]
-Source: "..\target\release\netmonitor.exe"; DestDir: "{app}"; Flags: ignoreversion
-Source: "..\target\release\netmonitor-service.exe"; DestDir: "{app}"; Flags: ignoreversion
-Source: "..\target\release\nmctl.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\target\release\sluice.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\target\release\sluice-service.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\target\release\sluicectl.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\third_party\windivert\WinDivert.dll"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\third_party\windivert\WinDivert64.sys"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\LICENSE"; DestDir: "{app}"; DestName: "LICENSE.txt"; Flags: ignoreversion
@@ -62,12 +62,12 @@ Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExeName}"; Tasks: deskto
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "{#AppName}"; ValueData: """{app}\{#AppExeName}"" --minimized"; Flags: uninsdeletevalue; Tasks: autostart
 
 [Run]
-Filename: "{app}\{#ServiceExeName}"; Parameters: "install"; StatusMsg: "Installing and starting NetMonitor background service..."; Flags: runhidden waituntilterminated
+Filename: "{app}\{#ServiceExeName}"; Parameters: "install"; StatusMsg: "Installing and starting Sluice background service..."; Flags: runhidden waituntilterminated
 Filename: "{app}\{#AppExeName}"; Description: "{cm:LaunchProgram,{#StringChange(AppName, '&', '&&')}}"; Flags: nowait postinstall skipifsilent runasoriginaluser
 
 [UninstallRun]
-Filename: "taskkill.exe"; Parameters: "/F /IM {#AppExeName}"; Flags: runhidden waituntilterminated; RunOnceId: "KillNetMonitorUi"
-Filename: "{app}\{#ServiceExeName}"; Parameters: "uninstall"; StatusMsg: "Stopping and removing NetMonitor background service..."; Flags: runhidden waituntilterminated; RunOnceId: "UninstallNetMonitorService"
+Filename: "taskkill.exe"; Parameters: "/F /IM {#AppExeName}"; Flags: runhidden waituntilterminated; RunOnceId: "KillSluiceUi"
+Filename: "{app}\{#ServiceExeName}"; Parameters: "uninstall"; StatusMsg: "Stopping and removing Sluice background service..."; Flags: runhidden waituntilterminated; RunOnceId: "UninstallSluiceService"
 
 [Code]
 function PrepareToInstall(var NeedsRestart: Boolean): String;
@@ -75,11 +75,11 @@ var
   ResultCode: Integer;
 begin
   Result := '';
-  // Stop any running UI or previous NetMonitor service (including dev installs)
+  // Stop any running UI or previous Sluice service (including dev installs)
   // so binaries and WinDivert64.sys can be replaced cleanly without a reboot.
-  Exec('taskkill.exe', '/F /IM netmonitor.exe', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
-  Exec('sc.exe', 'stop NetMonitor', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+  Exec('taskkill.exe', '/F /IM sluice.exe', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+  Exec('sc.exe', 'stop Sluice', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
   Sleep(500);
-  Exec('sc.exe', 'delete NetMonitor', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+  Exec('sc.exe', 'delete Sluice', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
   Sleep(300);
 end;

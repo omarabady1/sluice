@@ -12,9 +12,9 @@ use windows::Win32::System::Registry::{
 use windows::core::PCWSTR;
 
 const RUN_SUBKEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
-const VALUE_NAME: &str = "NetMonitor";
+const VALUE_NAME: &str = "Sluice";
 
-/// Enables or disables launching `netmonitor.exe --minimized` at Windows
+/// Enables or disables launching `sluice.exe --minimized` at Windows
 /// sign-in for the current user.
 pub fn set_enabled(enabled: bool) -> Result<(), String> {
     if enabled {
@@ -26,7 +26,7 @@ pub fn set_enabled(enabled: bool) -> Result<(), String> {
     }
 }
 
-/// Returns `true` if the `NetMonitor` autostart entry is currently present in
+/// Returns `true` if the `Sluice` autostart entry is currently present in
 /// `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`.
 pub fn is_enabled() -> bool {
     let subkey = to_wide_nul(RUN_SUBKEY);
@@ -145,11 +145,8 @@ mod tests {
     #[test]
     fn formats_quoted_autostart_command_with_minimized_flag() {
         let cmd = format_autostart_command(Path::new(
-            r"C:\Program Files\NetMonitor\netmonitor.exe",
+            r"C:\Program Files\Sluice\sluice.exe",
         ));
-        assert_eq!(
-            cmd,
-            r#""C:\Program Files\NetMonitor\netmonitor.exe" --minimized"#
-        );
+        assert_eq!(cmd, r#""C:\Program Files\Sluice\sluice.exe" --minimized"#);
     }
 }
